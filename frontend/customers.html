@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ฐานข้อมูลลูกค้า | Mangkang Flow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <main class="main-content">
+      <header class="topbar" id="app-topbar"></header>
+      <section class="card">
+        <div class="toolbar">
+          <div class="toolbar-group"><input type="text" class="form-control" id="cus-search" placeholder="ค้นหาชื่อร้าน, เบอร์โทร, เลขผู้เสียภาษี..." style="width:280px"></div>
+          <div class="toolbar-group"><button class="btn btn-primary" id="btn-add-cus">+ เพิ่มลูกค้าใหม่ (Auto Code)</button></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>รหัสลูกค้า</th><th>ชื่อร้าน / บริษัทลูกค้า</th><th>เลขประจำตัวผู้เสียภาษี</th><th>เบอร์โทร</th><th class="num-col">ยอดซื้อสะสม</th><th>จัดการ</th></tr></thead>
+            <tbody id="cus-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-customer">
+    <div class="modal-box">
+      <div class="modal-header"><h3 id="modal-cus-title">เพิ่มลูกค้าใหม่</h3><button class="modal-close" onclick="closeModal('modal-customer')">×</button></div>
+      <form id="form-customer">
+        <input type="hidden" id="cus-id">
+        <div class="form-grid">
+          <div class="form-group"><label>รหัสลูกค้า</label><input type="text" class="form-control" id="cus-code" readonly style="background:#F4F7FC"></div>
+          <div class="form-group"><label>เบอร์โทรศัพท์</label><input type="text" class="form-control" id="cus-phone" required></div>
+          <div class="form-group full"><label>ชื่อร้าน / บริษัท / สถานศึกษา</label><input type="text" class="form-control" id="cus-name" required></div>
+          <div class="form-group full"><label>เลขประจำตัวผู้เสียภาษี 13 หลัก</label><input type="text" class="form-control" id="cus-tax" required maxlength="13"></div>
+          <div class="form-group full"><label>ที่อยู่ออกเอกสาร</label><textarea class="form-control" id="cus-address" rows="3" required></textarea></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('modal-customer')">ยกเลิก</button><button type="submit" class="btn btn-primary">บันทึก</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    if (initLayout('customers', 'ฐานข้อมูลลูกค้าขายส่ง', 'ค้นหาและดึงข้อมูลลูกค้าไปออกใบเสนอราคา/ใบวางบิลได้ทันที')) {
+    let db = loadDB();
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function renderCustomers() {
+      db = loadDB();
+      const canBilling = hasPermission(db, 'billing');
+      const q = document.getElementById('cus-search').value.toLowerCase();
+      const list = db.customers.filter(c => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.phone.includes(q) || c.taxId.includes(q));
+      document.getElementById('cus-table-body').innerHTML = list.map(c => {
+        const docs = db.documents.filter(d => d.customerId === c.id && d.status !== 'void' && d.type !== 'QT' && !d.isConverted);
+        const spent = docs.reduce((s, d) => s + d.grandTotal, 0);
+        return `
+          <tr>
+            <td><strong>${c.code}</strong></td>
+            <td><strong>${c.name}</strong><div style="font-size:12px;color:var(--text-muted)">${c.address}</div></td>
+            <td>${c.taxId}</td><td>${c.phone}</td>
+            <td class="num-col"><strong>${formatMoney(spent)}</strong> <span style="font-size:12px;color:var(--text-muted)">(${docs.length} บิล)</span></td>
+            <td><div style="display:flex;gap:6px"><a href="${canBilling ? `documents.html?action=new&type=BN&customerId=${c.id}` : '#'}" class="btn btn-soft btn-sm"${canBilling ? '' : ' aria-disabled="true" title="บทบาทปัจจุบันไม่มีสิทธิ์เข้าถึง" onclick="event.preventDefault();showToast(\'บทบาทปัจจุบันไม่มีสิทธิ์ออกใบวางบิลหรือใบเสร็จรับเงิน\')"'}>วางบิล</a><button class="btn btn-secondary btn-sm" onclick="editCustomer(${c.id})">แก้ไข</button></div></td>
+          </tr>
+        `;
+      }).join('');
+    }
+    function editCustomer(id) {
+      const c = db.customers.find(x => x.id === id); if (!c) return;
+      document.getElementById('modal-cus-title').textContent = 'แก้ไขข้อมูลลูกค้า';
+      document.getElementById('cus-id').value = c.id; document.getElementById('cus-code').value = c.code;
+      document.getElementById('cus-name').value = c.name; document.getElementById('cus-tax').value = c.taxId;
+      document.getElementById('cus-phone').value = c.phone; document.getElementById('cus-address').value = c.address;
+      document.getElementById('modal-customer').classList.add('open');
+    }
+    document.getElementById('btn-add-cus').addEventListener('click', () => {
+      document.getElementById('modal-cus-title').textContent = 'เพิ่มลูกค้าใหม่';
+      document.getElementById('form-customer').reset(); document.getElementById('cus-id').value = '';
+      document.getElementById('cus-code').value = generateNextCustomerCode(db);
+      document.getElementById('modal-customer').classList.add('open');
+    });
+    document.getElementById('form-customer').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('cus-id').value;
+      const payload = { code: document.getElementById('cus-code').value, name: document.getElementById('cus-name').value.trim(), taxId: document.getElementById('cus-tax').value.trim(), phone: document.getElementById('cus-phone').value.trim(), address: document.getElementById('cus-address').value.trim() };
+      if (id) { const idx = db.customers.findIndex(x => x.id === Number(id)); if (idx >= 0) db.customers[idx] = { ...db.customers[idx], ...payload }; }
+      else db.customers.push({ id: Math.max(0, ...db.customers.map(c => c.id)) + 1, ...payload });
+      saveDB(db); closeModal('modal-customer'); showToast('บันทึกข้อมูลลูกค้าเรียบร้อย'); renderCustomers();
+    });
+    document.getElementById('cus-search').addEventListener('input', renderCustomers);
+    renderCustomers();
+    window.closeModal = closeModal;
+    window.editCustomer = editCustomer;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ตั้งค่า & บทบาทผู้ใช้งาน (5 สิทธิ์) | Mangkang Flow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <main class="main-content">
+      <header class="topbar" id="app-topbar"></header>
+
+      <div class="dashboard-grid">
+        <div class="main-col">
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">กำหนดบทบาทผู้ใช้งาน (Assign 1 คน ต่อ 1 บทบาท)</h3>
+                <p class="card-subtitle">เลือกกำหนดบทบาทจาก 5 ตำแหน่งที่ล็อกไว้ในระบบ</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-add-user">+ เพิ่มพนักงานใหม่</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>ชื่อผู้ใช้งาน (Username)</th><th>ชื่อ-นามสกุล</th><th>บทบาทที่กำหนด (1 คน : 1 บทบาท)</th><th>สถานะ</th></tr>
+                </thead>
+                <tbody id="users-table-body"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">ตารางสิทธิ์ของทั้ง 5 บทบาท (ล็อกตามโครงสร้างโค้ด)</h3>
+                <p class="card-subtitle">ผู้บริหาร, พนักงานขาย, เจ้าหน้าที่การเงิน, ฝ่ายคลังสินค้า และพนักงานส่งของ</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>โมดูลการทำงาน</th><th>ผู้บริหาร</th><th>พนักงานขาย</th><th>การเงิน</th><th>คลังสินค้า</th><th>ส่งของ</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>ภาพรวม Dashboard</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                  <tr><td>เพิ่มสินค้า / รับเข้าสต็อก</td><td>✓</td><td>ดูเท่านั้น</td><td>✕</td><td>✓</td><td>✕</td></tr>
+                  <tr><td>ใบเสนอราคา / ใบแจ้งหนี้</td><td>✓</td><td>✓</td><td>✓</td><td>✕</td><td>✕</td></tr>
+                  <tr><td>ใบวางบิล (BN) / ใบเสร็จ (REC)</td><td>✓</td><td>ดูเท่านั้น</td><td>✓</td><td>✕</td><td>✕</td></tr>
+                  <tr><td>ยกเลิกเอกสาร (Void คืนสต็อก)</td><td>✓</td><td>✕</td><td>✕</td><td>✕</td><td>✕</td></tr>
+                  <tr><td>รายงาน 3 รูปแบบ / Stock Card</td><td>✓</td><td>✕</td><td>✓</td><td>✓</td><td>✕</td></tr>
+                  <tr><td>ส่งแบ่งรอบ & เคลมชำรุด</td><td>✓</td><td>✕</td><td>✕</td><td>✓</td><td>✓</td></tr>
+                  <tr><td>ตั้งค่าร้าน & กำหนดสิทธิ์ผู้ใช้</td><td>✓</td><td>✕</td><td>✕</td><td>✕</td><td>✕</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div class="side-col">
+          <section class="card">
+            <div class="card-header"><h3 class="card-title">ข้อมูลร้านค้า (หัวเอกสาร PDF)</h3></div>
+            <form id="form-store">
+              <div class="form-grid">
+                <div class="form-group full"><label>ชื่อบริษัท / ร้านค้า</label><input type="text" class="form-control" id="st-name" required></div>
+                <div class="form-group full"><label>เจ้าของกิจการ</label><input type="text" class="form-control" id="st-owner" required></div>
+                <div class="form-group full"><label>เลขผู้เสียภาษี</label><input type="text" class="form-control" id="st-tax" required></div>
+                <div class="form-group full"><label>เบอร์โทร</label><input type="text" class="form-control" id="st-phone" required></div>
+                <div class="form-group full"><label>ที่อยู่</label><textarea class="form-control" id="st-addr" rows="2" required></textarea></div>
+              </div>
+              <div style="margin-top:14px"><button type="submit" class="btn btn-primary" style="width:100%">บันทึกข้อมูลร้านค้า</button></div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-user">
+    <div class="modal-box">
+      <div class="modal-header"><h3>เพิ่มพนักงานใหม่ (กำหนด 1 บทบาท)</h3><button class="modal-close" onclick="closeModal('modal-user')">×</button></div>
+      <form id="form-user">
+        <div class="form-grid">
+          <div class="form-group"><label>Username</label><input type="text" class="form-control" id="u-username" required placeholder="เช่น somying_fin"></div>
+          <div class="form-group"><label>ชื่อ-นามสกุล</label><input type="text" class="form-control" id="u-fullname" required placeholder="เช่น สมหญิง การเงิน"></div>
+          <div class="form-group full">
+            <label>กำหนดบทบาท (ล็อกเลือกได้เฉพาะ 5 บทบาทของระบบ)</label>
+            <select class="form-control" id="u-role" required></select>
+          </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('modal-user')">ยกเลิก</button><button type="submit" class="btn btn-primary">บันทึกพนักงาน</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    if (initLayout('settings', 'ตั้งค่า & จัดการบทบาท (5 สิทธิ์)', 'ล็อกโครงสร้าง 5 บทบาท ไม่อนุญาตให้เพิ่ม Role เอง • กำหนด 1 คนต่อ 1 บทบาท')) {
+    let db = loadDB();
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function renderSettings() {
+      db = loadDB();
+      document.getElementById('st-name').value = db.store.name;
+      document.getElementById('st-owner').value = db.store.owner;
+      document.getElementById('st-tax').value = db.store.taxId;
+      document.getElementById('st-phone').value = db.store.phone;
+      document.getElementById('st-addr').value = db.store.address;
+
+      document.getElementById('u-role').innerHTML = Object.values(ROLES).map(r => `<option value="${r.id}">${r.label}</option>`).join('');
+      document.getElementById('users-table-body').innerHTML = db.users.map(u => `
+        <tr>
+          <td><strong>${u.username}</strong></td>
+          <td>${u.fullName}</td>
+          <td>
+            <select class="form-control" style="padding:6px 10px;font-size:12.5px" onchange="assignUserRole(${u.id}, this.value)">
+              ${Object.values(ROLES).map(r => `<option value="${r.id}" ${u.roleId === r.id ? 'selected' : ''}>${r.label}</option>`).join('')}
+            </select>
+          </td>
+          <td><span class="status-pill ${u.active !== false ? 'pill-success' : 'pill-danger'}">${u.active !== false ? 'ใช้งานอยู่' : 'ระงับการใช้งาน'}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function assignUserRole(userId, newRoleId) {
+      if (!ROLES[newRoleId]) return;
+      const u = db.users.find(x => x.id === userId);
+      if (u) {
+        u.roleId = newRoleId;
+        const isCurrentUser = Boolean(db.currentUser && db.currentUser.id === u.id);
+        if (isCurrentUser) {
+          db.currentRole = newRoleId;
+          db.currentUser.roleId = newRoleId;
+        }
+        saveDB(db);
+        if (isCurrentUser && !hasPermission(db, 'settings')) {
+          window.location.replace('index.html');
+          return;
+        }
+        showToast(`กำหนดบทบาทให้ ${u.fullName} เป็น ${ROLES[newRoleId].label} เรียบร้อย`);
+      }
+    }
+
+    document.getElementById('btn-add-user').addEventListener('click', () => {
+      document.getElementById('form-user').reset();
+      document.getElementById('modal-user').classList.add('open');
+    });
+
+    document.getElementById('form-user').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const roleId = document.getElementById('u-role').value;
+      if (!ROLES[roleId]) return;
+      const username = document.getElementById('u-username').value.trim();
+      const fullName = document.getElementById('u-fullname').value.trim();
+      if (!username) { showToast('กรุณากรอกชื่อผู้ใช้งาน (Username)'); return; }
+      if (!fullName) { showToast('กรุณากรอกชื่อ-นามสกุล'); return; }
+      const normalizedUsername = username.toLowerCase().replace(/\s+/g, '_');
+      const isDuplicate = db.users.some(u => {
+        const existing = u.username.toLowerCase();
+        return existing === username.toLowerCase() || existing === normalizedUsername || existing.replace(/\s+/g, '_') === normalizedUsername;
+      });
+      if (isDuplicate || Object.prototype.hasOwnProperty.call(ROLES, normalizedUsername)) {
+        showToast(`ชื่อผู้ใช้งาน "${username}" ซ้ำกับที่มีอยู่หรือชื่อบทบาทในระบบ`);
+        return;
+      }
+      db.users.push({
+        id: Math.max(0, ...db.users.map(u => u.id)) + 1,
+        username,
+        password: '1234',
+        fullName,
+        roleId,
+        active: true
+      });
+      saveDB(db); closeModal('modal-user'); showToast('เพิ่มพนักงานและกำหนดบทบาทเรียบร้อย'); renderSettings();
+    });
+
+    document.getElementById('form-store').addEventListener('submit', (e) => {
+      e.preventDefault();
+      db.store.name = document.getElementById('st-name').value.trim();
+      db.store.owner = document.getElementById('st-owner').value.trim();
+      db.store.taxId = document.getElementById('st-tax').value.trim();
+      db.store.phone = document.getElementById('st-phone').value.trim();
+      db.store.address = document.getElementById('st-addr').value.trim();
+      saveDB(db); showToast('บันทึกข้อมูลร้านค้าเรียบร้อย');
+    });
+
+    renderSettings();
+    window.closeModal = closeModal;
+    window.assignUserRole = assignUserRole;
+    }
+  </script>
+</body>
+</html>

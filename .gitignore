@@ -1,0 +1,6 @@
+dbdata/
+.vscode/
+*.zip
+*.7z
+.DS_Store
+Thumbs.db

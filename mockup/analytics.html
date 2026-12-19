@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รายงานระบบ (3 รูปแบบ) | Mangkang Flow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+
+    <main class="main-content">
+      <header class="topbar" id="app-topbar"></header>
+
+      <section class="card">
+        <div class="tabs" id="report-tabs">
+          <button class="tab-btn active" data-tab="monthly-sales">1. รายงานยอดขายประจำเดือน</button>
+          <button class="tab-btn" data-tab="low-stock">2. รายงานสต็อกปัจจุบัน & แจ้งเตือนใกล้หมด</button>
+          <button class="tab-btn" data-tab="stock-card">3. รายงาน Stock Card Movement (5 คอลัมน์)</button>
+        </div>
+
+        <!-- รายงานที่ 1: รายงานยอดขายประจำเดือน (แบบตัวเลขและตาราง — ไม่มีกราฟ) -->
+        <div id="panel-monthly-sales">
+          <div class="kpi-grid" style="margin-bottom:20px" id="an-kpis"></div>
+
+          <div class="toolbar">
+            <div>
+              <strong>ตารางสรุปยอดขาย ต้นทุน กำไรขั้นต้น และอัตราเติบโต YoY ประจำปี 2026</strong>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-export-sales">Export Excel รายงานยอดขาย</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>เดือน</th><th class="num-col">ยอดขายปี 2025</th><th class="num-col">ยอดขายปี 2026</th><th class="num-col">ต้นทุนปี 2026</th><th class="num-col">กำไรขั้นต้น</th><th>เติบโต YoY</th></tr>
+              </thead>
+              <tbody id="an-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- รายงานที่ 2: รายงานสต็อกปัจจุบันและแจ้งเตือนสินค้าใกล้หมด -->
+        <div id="panel-low-stock" style="display:none">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <select class="form-control" id="stock-rep-filter">
+                <option value="all">แสดงสินค้าทั้งหมด</option>
+                <option value="low">เฉพาะสินค้าใกล้หมด (ต่ำกว่าเกณฑ์แจ้งเตือน)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-export-stock-rep">Export Excel รายงานสต็อกปัจจุบัน</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>รหัส SKU</th><th>ชื่อสินค้า</th><th>หมวดหมู่</th><th class="num-col">คงเหลือปัจจุบัน (แพ็ค)</th><th class="num-col">จุดแจ้งเตือนขั้นต่ำ</th><th class="num-col">มูลค่าคงเหลือ</th><th>สถานะแจ้งเตือน</th></tr>
+              </thead>
+              <tbody id="low-stock-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- รายงานที่ 3: รายงาน Stock Card Movement (1 สินค้า = 1 บรรทัด / 5 คอลัมน์เป๊ะ) -->
+        <div id="panel-stock-card" style="display:none">
+          <div class="alert-banner">
+            <div>
+              <strong>โครงสร้างรายงาน Stock Card Movement:</strong> แสดง 1 สินค้าต่อ 1 บรรทัด ครบทั้ง 5 คอลัมน์
+              <span style="font-size:12.5px;display:block;opacity:.85">สูตรคำนวณ: ยอดคงเหลือประจำเดือนนี้ = ยอดยกมาจากเดือนที่แล้ว + รับเข้าเดือนนี้ − ขายออกเดือนนี้</span>
+            </div>
+            <div class="toolbar-group">
+              <input type="month" class="form-control" id="sc-month-picker" style="width:170px">
+              <button class="btn btn-primary btn-sm" id="btn-export-sc">Export Excel Stock Card</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>1. ชื่อสินค้า</th>
+                  <th class="num-col">2. ยอดสินค้าคงเหลือยกมาจากเดือนที่แล้ว</th>
+                  <th class="num-col">3. จำนวนสินค้าที่รับเข้าทั้งหมดของเดือนนี้</th>
+                  <th class="num-col">4. จำนวนสินค้าที่ขายออกทั้งหมดของเดือนนี้</th>
+                  <th class="num-col">5. ยอดสรุปสินค้าคงเหลือประจำเดือนนี้</th>
+                </tr>
+              </thead>
+              <tbody id="stock-card-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    if (initLayout('analytics', 'รายงานระบบ (3 รูปแบบ)', 'รายงานยอดขายประจำเดือน, รายงานสต็อกปัจจุบัน & แจ้งเตือนใกล้หมด, และ Stock Card Movement 5 คอลัมน์')) {
+    const db = loadDB();
+
+    function renderSalesReport() {
+      const s26 = db.monthlyStats.reduce((s, m) => s + m.sales2026, 0);
+      const s25 = db.monthlyStats.reduce((s, m) => s + m.sales2025, 0);
+      const cost26 = db.monthlyStats.reduce((s, m) => s + m.cost2026, 0);
+      const yoyPct = (((s26 - s25) / s25) * 100).toFixed(1);
+
+      document.getElementById('an-kpis').innerHTML = `
+        <div class="kpi-card"><div class="kpi-top"><span>ยอดขายรวมทั้งปี 2026</span></div><div class="kpi-value">${formatMoney(s26)}</div><div class="kpi-trend trend-up">↑ +${yoyPct}% เทียบปี 2025</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span>กำไรขั้นต้นสะสม</span></div><div class="kpi-value">${formatMoney(s26 - cost26)}</div><div class="kpi-trend trend-neutral">อัตรากำไร ${(((s26-cost26)/s26)*100).toFixed(1)}%</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span>ยอดขายเดือนปัจจุบัน (ธ.ค.)</span></div><div class="kpi-value">${formatMoney(318000)}</div><div class="kpi-trend trend-up">↑ +15.6% YoY</div></div>
+      `;
+
+      document.getElementById('an-table-body').innerHTML = db.monthlyStats.map(m => {
+        const growth = (((m.sales2026 - m.sales2025) / m.sales2025) * 100).toFixed(1);
+        return `
+          <tr>
+            <td><strong>${m.month}</strong></td>
+            <td class="num-col">${formatMoney(m.sales2025)}</td>
+            <td class="num-col"><strong>${formatMoney(m.sales2026)}</strong></td>
+            <td class="num-col">${formatMoney(m.cost2026)}</td>
+            <td class="num-col">${formatMoney(m.sales2026 - m.cost2026)}</td>
+            <td><span class="status-pill ${Number(growth)>=0?'pill-success':'pill-danger'}">${Number(growth)>=0?'+':''}${growth}%</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderLowStockReport() {
+      const filter = document.getElementById('stock-rep-filter').value;
+      const rows = db.products.filter(p => filter === 'all' || p.stock <= p.minStock);
+      document.getElementById('low-stock-body').innerHTML = rows.map(p => {
+        const isLow = p.stock <= p.minStock;
+        return `
+          <tr>
+            <td><strong>${p.sku}</strong></td>
+            <td>${p.name}</td>
+            <td>${p.category}</td>
+            <td class="num-col"><strong>${formatNumber(p.stock)}</strong> แพ็ค</td>
+            <td class="num-col">${formatNumber(p.minStock)} แพ็ค</td>
+            <td class="num-col">${formatMoney(p.stock * p.price)}</td>
+            <td><span class="status-pill ${isLow ? 'pill-danger' : 'pill-success'}">${isLow ? `⚠ ใกล้หมด (ต่ำกว่าเกณฑ์ ${p.minStock - p.stock} แพ็ค)` : '✓ ปกติ'}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderStockCardReport() {
+      const picker = document.getElementById('sc-month-picker');
+      if (!picker.value) picker.value = '2026-12';
+      const rows = getStockCardMovementReport(db, picker.value);
+
+      document.getElementById('stock-card-body').innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r.name}</strong> <span style="font-size:12px;color:var(--text-muted)">(${r.sku})</span></td>
+          <td class="num-col">${formatNumber(r.openingStock)} แพ็ค</td>
+          <td class="num-col" style="color:var(--success-text);font-weight:600">+${formatNumber(r.totalIn)} แพ็ค</td>
+          <td class="num-col" style="color:var(--danger-text);font-weight:600">-${formatNumber(r.totalOut)} แพ็ค</td>
+          <td class="num-col"><strong style="color:var(--primary);font-size:14.5px">${formatNumber(r.closingStock)} แพ็ค</strong></td>
+        </tr>
+      `).join('');
+    }
+
+    function switchReportTab(tabName) {
+      document.querySelectorAll('#report-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabName));
+      ['monthly-sales', 'low-stock', 'stock-card'].forEach(t => {
+        document.getElementById('panel-' + t).style.display = t === tabName ? 'block' : 'none';
+      });
+    }
+
+    document.querySelectorAll('#report-tabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchReportTab(btn.getAttribute('data-tab')));
+    });
+
+    document.getElementById('stock-rep-filter').addEventListener('change', renderLowStockReport);
+    document.getElementById('sc-month-picker').addEventListener('change', renderStockCardReport);
+
+    document.getElementById('btn-export-sales').addEventListener('click', () => {
+      exportToCSV('report-monthly-sales.csv', ['เดือน', 'ยอดขาย_2025', 'ยอดขาย_2026', 'ต้นทุน_2026', 'กำไรขั้นต้น'],
+        db.monthlyStats.map(m => [m.month, m.sales2025, m.sales2026, m.cost2026, m.sales2026 - m.cost2026]));
+      showToast('ส่งออกรายงานยอดขายประจำเดือนเรียบร้อย');
+    });
+
+    document.getElementById('btn-export-stock-rep').addEventListener('click', () => {
+      exportToCSV('report-current-stock-alert.csv', ['SKU', 'ชื่อสินค้า', 'หมวดหมู่', 'คงเหลือ(แพ็ค)', 'ขั้นต่ำ(แพ็ค)', 'สถานะ'],
+        db.products.map(p => [p.sku, p.name, p.category, p.stock, p.minStock, p.stock <= p.minStock ? 'ใกล้หมด' : 'ปกติ']));
+      showToast('ส่งออกรายงานสต็อกปัจจุบันและแจ้งเตือนใกล้หมดเรียบร้อย');
+    });
+
+    document.getElementById('btn-export-sc').addEventListener('click', () => {
+      const m = document.getElementById('sc-month-picker').value;
+      const rows = getStockCardMovementReport(db, m);
+      exportToCSV(`report-stock-card-${m}.csv`,
+        ['ชื่อสินค้า', 'ยอดสินค้าคงเหลือยกมาจากเดือนที่แล้ว', 'จำนวนสินค้าที่รับเข้าทั้งหมดของเดือนนี้', 'จำนวนสินค้าที่ขายออกทั้งหมดของเดือนนี้', 'ยอดสรุปสินค้าคงเหลือประจำเดือนนี้'],
+        rows.map(r => [r.name, r.openingStock, r.totalIn, r.totalOut, r.closingStock]));
+      showToast('ส่งออกรายงาน Stock Card Movement 5 คอลัมน์เรียบร้อย');
+    });
+
+    renderSalesReport();
+    renderLowStockReport();
+    renderStockCardReport();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tab')) switchReportTab(params.get('tab'));
+    }
+  </script>
+</body>
+</html>

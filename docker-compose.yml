@@ -1,0 +1,46 @@
+services:
+  app-db:
+    image: mariadb:10.11
+    container_name: mangkang-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD:-1234}
+      MARIADB_DATABASE: ${DB_NAME:-mangkang_flow}
+    volumes:
+      - ./dbdata:/var/lib/mysql
+      - ./backend/mangkang_flow_xampp_v2.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  app-web:
+    build: .
+    container_name: mangkang-web
+    restart: unless-stopped
+    environment:
+      DB_HOST: app-db
+      DB_NAME: ${DB_NAME:-mangkang_flow}
+      DB_USER: ${DB_USER:-root}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+    depends_on:
+      - app-db
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: mangkang-phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: app-db
+      PMA_ABSOLUTE_URI: http://localhost:9000/phpmyadmin/
+    depends_on:
+      - app-db
+
+  reverse_proxy:
+    image: nginx:alpine
+    container_name: mangkang-proxy
+    restart: unless-stopped
+    volumes:
+      - ./proxy_params.conf:/etc/nginx/proxy_params:ro
+      - ./nginx_default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "9000:9000"
+    depends_on:
+      - app-web
+      - phpmyadmin

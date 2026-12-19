@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>คลังสินค้า (แพ็ค) | Mangkang Flow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <main class="main-content">
+      <header class="topbar" id="app-topbar"></header>
+      <div class="kpi-grid-4" style="margin-bottom:20px" id="inv-kpis"></div>
+
+      <section class="card">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="stock-list">รายการสินค้าคงเหลือ (แพ็ค)</button>
+          <button class="tab-btn" data-tab="stock-date">ตรวจสอบสต็อกย้อนหลัง ณ วันที่</button>
+          <button class="tab-btn" data-tab="stock-movement">ประวัติรายรายการ (Log)</button>
+        </div>
+
+        <div id="tab-stock-list">
+          <div class="toolbar">
+            <div class="toolbar-group">
+              <input type="text" class="form-control" id="inv-search" placeholder="ค้นหารหัส SKU หรือชื่อสินค้า..." style="width:240px">
+              <select class="form-control" id="inv-cat-filter"></select>
+            </div>
+            <div class="toolbar-group">
+              <a href="analytics.html?tab=stock-card" class="btn btn-secondary">ดูรายงาน Stock Card (5 คอลัมน์)</a>
+              <button class="btn btn-soft" id="btn-open-restock">+ รับสินค้าเข้าคลัง</button>
+              <button class="btn btn-primary" id="btn-open-add-product">+ เพิ่มสินค้าใหม่ (Auto SKU)</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>รหัส (Auto SKU)</th><th>ชื่อสินค้า</th><th>หมวดหมู่</th><th class="num-col">ราคาขาย/แพ็ค</th><th class="num-col">คงเหลือ (แพ็ค)</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
+              <tbody id="inv-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-stock-date" style="display:none">
+          <div class="alert-banner">
+            <span>เลือกวันที่ย้อนหลังเพื่อดูยอดสต็อกคงเหลือ ณ สิ้นวันนั้น</span>
+            <input type="date" class="form-control" id="history-date-picker" style="width:180px">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>รหัส SKU</th><th>ชื่อสินค้า</th><th>หมวดหมู่</th><th class="num-col">คงเหลือปัจจุบัน</th><th class="num-col">คงเหลือ ณ วันที่เลือก</th></tr></thead>
+              <tbody id="history-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-stock-movement" style="display:none">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>วันที่</th><th>SKU</th><th>ชื่อสินค้า</th><th>ประเภท</th><th class="num-col">จำนวน (แพ็ค)</th><th>เอกสารอ้างอิง</th><th>หมายเหตุ</th></tr></thead>
+              <tbody id="movement-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal เพิ่ม/แก้ไขสินค้า -->
+  <div class="modal-backdrop" id="modal-product">
+    <div class="modal-box">
+      <div class="modal-header"><h3 id="modal-product-title">เพิ่มสินค้าใหม่ (แพ็ค)</h3><button class="modal-close" onclick="closeModal('modal-product')">×</button></div>
+      <form id="form-product">
+        <input type="hidden" id="prod-id">
+        <div class="form-grid">
+          <div class="form-group"><label>รหัสสินค้า (Auto SKU)</label><input type="text" class="form-control" id="prod-sku" readonly style="background:#F4F7FC"></div>
+          <div class="form-group"><label>หมวดหมู่สินค้า</label><select class="form-control" id="prod-cat" required></select></div>
+          <div class="form-group full"><label>ชื่อสินค้า</label><input type="text" class="form-control" id="prod-name" required></div>
+          <div class="form-group"><label>หน่วยนับ</label><input type="text" class="form-control" value="แพ็ค" readonly style="background:#F4F7FC"></div>
+          <div class="form-group"><label>ราคาขายส่ง/แพ็ค (บาท)</label><input type="number" class="form-control" id="prod-price" min="1" required></div>
+          <div class="form-group"><label>จำนวนสต็อกเริ่มต้น (แพ็ค)</label><input type="number" class="form-control" id="prod-stock" min="0" required></div>
+          <div class="form-group"><label>จุดแจ้งเตือนใกล้หมด (แพ็ค)</label><input type="number" class="form-control" id="prod-min" min="1" value="20" required></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('modal-product')">ยกเลิก</button><button type="submit" class="btn btn-primary">บันทึกสินค้า</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal รับเข้า -->
+  <div class="modal-backdrop" id="modal-restock">
+    <div class="modal-box">
+      <div class="modal-header"><h3>รับสินค้าเข้าคลัง (หน่วยแพ็ค)</h3><button class="modal-close" onclick="closeModal('modal-restock')">×</button></div>
+      <form id="form-restock">
+        <div class="form-grid">
+          <div class="form-group full"><label>เลือกสินค้า</label><select class="form-control" id="restock-prod" required></select></div>
+          <div class="form-group"><label>จำนวนรับเข้า (แพ็ค)</label><input type="number" class="form-control" id="restock-qty" min="1" value="20" required></div>
+          <div class="form-group"><label>เลขที่อ้างอิง (PO)</label><input type="text" class="form-control" id="restock-ref" value="PO-2026-025" required></div>
+          <div class="form-group full"><label>หมายเหตุ</label><input type="text" class="form-control" id="restock-note" placeholder="รับสินค้าเข้าคลังประจำรอบ"></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('modal-restock')">ยกเลิก</button><button type="submit" class="btn btn-primary">ยืนยันรับเข้าสต็อก</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    if (initLayout('inventory', 'คลังสินค้า (หน่วยแพ็ค)', 'จัดการสินค้า Auto SKU, รับเข้าสต็อก, แจ้งเตือนใกล้หมด และดูสต็อกย้อนหลัง')) {
+    let db = loadDB();
+    const canEdit = hasPermission(db, 'inventory_edit');
+    if (!hasPermission(db, 'analytics')) {
+      const scLink = document.querySelector('a[href="analytics.html?tab=stock-card"]');
+      if (scLink) {
+        scLink.setAttribute('href', '#');
+        scLink.setAttribute('aria-disabled', 'true');
+        scLink.setAttribute('title', 'บทบาทปัจจุบันไม่มีสิทธิ์เข้าถึง');
+        scLink.addEventListener('click', (e) => {
+          e.preventDefault();
+          showToast('บทบาทปัจจุบันไม่มีสิทธิ์เข้าถึงหน้านี้');
+        });
+      }
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function renderInventory() {
+      db = loadDB();
+      const totalPacks = db.products.reduce((s, p) => s + p.stock, 0);
+      const totalValue = db.products.reduce((s, p) => s + (p.stock * p.price), 0);
+      const lowItems = db.products.filter(p => p.stock <= p.minStock);
+
+      document.getElementById('inv-kpis').innerHTML = `
+        <div class="kpi-card"><div class="kpi-top"><span>สินค้าทั้งหมด</span></div><div class="kpi-value">${db.products.length} รายการ</div><div class="kpi-trend trend-neutral">หน่วยนับ "แพ็ค"</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span>สต็อกคงเหลือรวม</span></div><div class="kpi-value">${formatNumber(totalPacks)} แพ็ค</div><div class="kpi-trend trend-up">อัปเดต Real-time</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span>มูลค่าสต็อกรวม</span></div><div class="kpi-value">${formatMoney(totalValue)}</div><div class="kpi-trend trend-neutral">ราคาขายส่ง</div></div>
+        <div class="kpi-card"><div class="kpi-top"><span>สินค้าใกล้หมด</span></div><div class="kpi-value" style="color:${lowItems.length ? 'var(--danger-text)' : 'var(--success-text)'}">${lowItems.length} รายการ</div><div class="kpi-trend trend-down">ต่ำกว่าขั้นต่ำ</div></div>
+      `;
+
+      const catFilter = document.getElementById('inv-cat-filter');
+      const prevCat = catFilter.value;
+      catFilter.innerHTML = `<option value="">ทุกหมวดหมู่</option>` + db.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      catFilter.value = prevCat;
+      document.getElementById('prod-cat').innerHTML = db.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      document.getElementById('restock-prod').innerHTML = db.products.map(p => `<option value="${p.id}">${p.sku} - ${p.name} (คงเหลือ ${p.stock} แพ็ค)</option>`).join('');
+
+      if (!canEdit) {
+        document.getElementById('btn-open-restock').disabled = true;
+        document.getElementById('btn-open-add-product').disabled = true;
+      }
+      renderTable(); renderHistoryTable(); renderMovementTable();
+    }
+
+    function renderTable() {
+      const q = document.getElementById('inv-search').value.toLowerCase();
+      const cat = document.getElementById('inv-cat-filter').value;
+      const list = db.products.filter(p => (!cat || p.category === cat) && (p.sku.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)));
+      document.getElementById('inv-table-body').innerHTML = list.map(p => {
+        const isLow = p.stock <= p.minStock;
+        return `
+          <tr>
+            <td><strong>${p.sku}</strong></td><td>${p.name}</td>
+            <td><span class="status-pill pill-info">${p.category}</span></td>
+            <td class="num-col">${formatMoney(p.price)}</td>
+            <td class="num-col"><strong>${formatNumber(p.stock)}</strong> แพ็ค</td>
+            <td><span class="status-pill ${isLow ? 'pill-danger' : 'pill-success'}">${isLow ? 'ใกล้หมด' : 'พร้อมขาย'}</span></td>
+            <td><button class="btn btn-secondary btn-sm" ${canEdit ? '' : 'disabled'} onclick="openEditProduct(${p.id})">แก้ไข</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderHistoryTable() {
+      const picker = document.getElementById('history-date-picker');
+      if (!picker.value) picker.value = '2026-12-03';
+      const targetDate = picker.value;
+      document.getElementById('history-table-body').innerHTML = db.products.map(p => `
+        <tr><td><strong>${p.sku}</strong></td><td>${p.name}</td><td>${p.category}</td><td class="num-col">${p.stock} แพ็ค</td><td class="num-col"><strong style="color:var(--primary)">${getStockAtDate(db, p, targetDate)} แพ็ค</strong></td></tr>
+      `).join('');
+    }
+
+    function renderMovementTable() {
+      const badgeMap = { IN: ['pill-success', 'รับเข้าคลัง'], OUT: ['pill-warning', 'ขาย/ตัดสต็อก'], VOID_RETURN: ['pill-info', 'คืนสต็อก (Void)'], CLAIM_DEFECT: ['pill-danger', 'เคลมชำรุด'], ADJUST: ['pill-info', 'ปรับปรุงสต็อก'] };
+      document.getElementById('movement-table-body').innerHTML = [...db.stockMovements].reverse().map(m => {
+        const [cls, txt] = badgeMap[m.type] || ['pill-info', m.type];
+        return `<tr><td>${m.date}</td><td><strong>${m.sku}</strong></td><td>${m.productName}</td><td><span class="status-pill ${cls}">${txt}</span></td><td class="num-col" style="font-weight:700;color:${m.qty>=0?'var(--success-text)':'var(--danger-text)'}">${m.qty>0?'+':''}${m.qty}</td><td>${m.ref}</td><td>${m.note||'-'}</td></tr>`;
+      }).join('');
+    }
+
+    function openEditProduct(id) {
+      const p = db.products.find(x => x.id === id); if (!p) return;
+      document.getElementById('modal-product-title').textContent = 'แก้ไขข้อมูลสินค้า';
+      document.getElementById('prod-id').value = p.id;
+      document.getElementById('prod-sku').value = p.sku;
+      document.getElementById('prod-cat').value = p.category;
+      document.getElementById('prod-name').value = p.name;
+      document.getElementById('prod-price').value = p.price;
+      document.getElementById('prod-stock').value = p.stock;
+      document.getElementById('prod-min').value = p.minStock;
+      document.getElementById('modal-product').classList.add('open');
+    }
+
+    document.getElementById('btn-open-add-product').addEventListener('click', () => {
+      document.getElementById('modal-product-title').textContent = 'เพิ่มสินค้าใหม่ (Auto SKU)';
+      document.getElementById('form-product').reset();
+      document.getElementById('prod-id').value = '';
+      document.getElementById('prod-sku').value = generateNextSKU(db);
+      document.getElementById('modal-product').classList.add('open');
+    });
+    document.getElementById('btn-open-restock').addEventListener('click', () => document.getElementById('modal-restock').classList.add('open'));
+
+    document.getElementById('form-product').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const payload = {
+        sku: document.getElementById('prod-sku').value, category: document.getElementById('prod-cat').value,
+        name: document.getElementById('prod-name').value.trim(), unit: 'แพ็ค',
+        price: Number(document.getElementById('prod-price').value), cost: Math.round(Number(document.getElementById('prod-price').value)*0.75),
+        stock: Number(document.getElementById('prod-stock').value), minStock: Number(document.getElementById('prod-min').value)
+      };
+      if (id) {
+        const idx = db.products.findIndex(p => p.id === Number(id));
+        if (idx >= 0) {
+          const oldStock = Number(db.products[idx].stock || 0);
+          const newStock = Number(payload.stock);
+          const diff = newStock - oldStock;
+          db.products[idx] = { ...db.products[idx], ...payload };
+          if (Number.isFinite(diff) && diff !== 0) {
+            db.stockMovements.push({
+              id: db.stockMovements.length + 1,
+              date: todayStr(),
+              sku: payload.sku,
+              productName: payload.name,
+              type: 'ADJUST',
+              qty: diff,
+              ref: 'ADJUST',
+              note: `ปรับยอดสต็อก (${oldStock} → ${newStock})`
+            });
+          }
+        }
+      } else {
+        db.products.push({ id: Math.max(0, ...db.products.map(p => p.id)) + 1, ...payload });
+        db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: payload.sku, productName: payload.name, type: 'IN', qty: payload.stock, ref: 'INIT', note: 'สต็อกเริ่มต้น' });
+      }
+      saveDB(db); closeModal('modal-product'); showToast('บันทึกข้อมูลสินค้าเรียบร้อย'); renderInventory();
+    });
+
+    document.getElementById('form-restock').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const prod = db.products.find(p => p.id === Number(document.getElementById('restock-prod').value));
+      const qty = Number(document.getElementById('restock-qty').value);
+      if (prod) {
+        prod.stock += qty;
+        db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'IN', qty, ref: document.getElementById('restock-ref').value.trim(), note: document.getElementById('restock-note').value.trim() || 'รับเข้าคลัง' });
+        saveDB(db); closeModal('modal-restock'); showToast(`รับเข้า ${prod.sku} +${qty} แพ็ค เรียบร้อย`); renderInventory();
+      }
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.getAttribute('data-tab');
+        ['stock-list', 'stock-date', 'stock-movement'].forEach(t => document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none');
+      });
+    });
+
+    document.getElementById('inv-search').addEventListener('input', renderTable);
+    document.getElementById('inv-cat-filter').addEventListener('change', renderTable);
+    document.getElementById('history-date-picker').addEventListener('change', renderHistoryTable);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('q')) document.getElementById('inv-search').value = params.get('q');
+    renderInventory();
+    if (params.get('action') === 'restock' && canEdit) document.getElementById('modal-restock').classList.add('open');
+    window.closeModal = closeModal;
+    window.openEditProduct = openEditProduct;
+    }
+  </script>
+</body>
+</html>

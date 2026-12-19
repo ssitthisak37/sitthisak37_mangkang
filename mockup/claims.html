@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ส่งแบ่งรอบ & เคลมสินค้า | Mangkang Flow</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="app-sidebar"></aside>
+    <main class="main-content">
+      <header class="topbar" id="app-topbar"></header>
+
+      <section class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <div><h3 class="card-title">ติดตามการจัดส่งแบบแบ่งรอบ (Partial Delivery)</h3><p class="card-subtitle">สำหรับพนักงานส่งของและคลังสินค้าในการยืนยันส่งยอดค้าง</p></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>เลขที่เอกสาร</th><th>ลูกค้า</th><th>รายการค้างส่ง</th><th>สถานะ</th><th>ยืนยันส่งส่วนที่เหลือ</th></tr></thead>
+            <tbody id="partial-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div><h3 class="card-title">บันทึกสินค้าตีกลับและเคลมชำรุด (Return & Defect)</h3><p class="card-subtitle">คืนเข้าคลัง (สภาพดี) หรือบันทึกชำรุดพร้อมลงประวัติ Stock Movement</p></div>
+          <button class="btn btn-primary btn-sm" id="btn-new-claim">+ บันทึกใบเคลมใหม่</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>เลขที่ใบเคลม</th><th>วันที่</th><th>อ้างอิงบิล / ลูกค้า</th><th>สินค้า (แพ็ค)</th><th>สาเหตุ</th><th>การจัดการสต็อก</th></tr></thead>
+            <tbody id="claims-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modal-claim">
+    <div class="modal-box">
+      <div class="modal-header"><h3>บันทึกใบเคลม / สินค้าตีกลับ</h3><button class="modal-close" onclick="closeModal('modal-claim')">×</button></div>
+      <form id="form-claim">
+        <div class="form-grid">
+          <div class="form-group"><label>อ้างอิงเอกสารขาย</label><select class="form-control" id="clm-doc" required></select></div>
+          <div class="form-group"><label>สินค้า</label><select class="form-control" id="clm-prod" required></select></div>
+          <div class="form-group"><label>จำนวน (แพ็ค)</label><input type="number" class="form-control" id="clm-qty" min="1" value="1" required></div>
+          <div class="form-group"><label>จัดการสต็อก</label><select class="form-control" id="clm-action"><option value="return">คืนเข้าคลังขายได้ปกติ (+สต็อก)</option><option value="defect">สินค้าชำรุด (ไม่บวกกลับ)</option></select></div>
+          <div class="form-group full"><label>สาเหตุ</label><input type="text" class="form-control" id="clm-reason" required></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('modal-claim')">ยกเลิก</button><button type="submit" class="btn btn-primary">บันทึก</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/layout.js"></script>
+  <script>
+    if (initLayout('claims', 'ส่งแบ่งรอบ & เคลมสินค้า (Phase 2)', 'จัดการการจัดส่งตามสต็อกจริง (Partial Delivery) และเคลมชำรุด')) {
+    let db = loadDB();
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function renderClaimsPage() {
+      db = loadDB();
+      const partials = db.documents.filter(d => d.deliveryStatus === 'partial' && d.status !== 'void' && !d.isConverted);
+      document.getElementById('partial-body').innerHTML = partials.length === 0
+        ? `<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">จัดส่งครบทุกรายการแล้ว</td></tr>`
+        : partials.map(d => {
+            const cust = db.customers.find(c => c.id === d.customerId);
+            const lines = d.items.filter(it => it.deliveredQty < it.qty).map(it => `${it.sku} ค้างส่ง <strong>${it.qty-it.deliveredQty} แพ็ค</strong>`).join('<br>');
+            return `<tr><td><strong>${d.docNo}</strong></td><td>${cust?cust.name:'-'}</td><td>${lines}</td><td><span class="status-pill pill-warning">ค้างส่งบางส่วน</span></td><td><button class="btn btn-success-soft btn-sm" onclick="fulfillRemaining(${d.id})">✓ ยืนยันส่งส่วนที่เหลือ</button></td></tr>`;
+          }).join('');
+
+      document.getElementById('claims-body').innerHTML = [...db.claims].reverse().map(c => `
+        <tr><td><strong>${c.claimNo}</strong></td><td>${c.date}</td><td><strong>${c.docNo}</strong><div style="font-size:12px;color:var(--text-muted)">${c.customerName}</div></td><td>${c.sku} ${c.productName} (<strong>${c.qty} แพ็ค</strong>)</td><td>${c.reason}</td><td><span class="status-pill ${c.actionType==='return'?'pill-success':'pill-danger'}">${c.actionType==='return'?'คืนสต็อกแล้ว':'ชำรุด'}</span></td></tr>
+      `).join('');
+
+      document.getElementById('clm-doc').innerHTML = db.documents.filter(d => d.status !== 'void' && d.type !== 'QT' && !d.isConverted).map(d => `<option value="${d.docNo}">${d.docNo}</option>`).join('');
+      document.getElementById('clm-prod').innerHTML = db.products.map(p => `<option value="${p.id}">${p.sku} - ${p.name}</option>`).join('');
+    }
+    function fulfillRemaining(docId) {
+      const doc = db.documents.find(d => d.id === docId); if (!doc) return;
+      let stillPartial = false;
+      doc.items.forEach(it => {
+        const remain = it.qty - it.deliveredQty;
+        if (remain > 0) {
+          const prod = db.products.find(p => p.id === it.productId);
+          const shipNow = prod ? Math.min(remain, prod.stock) : 0;
+          if (shipNow > 0) {
+            prod.stock -= shipNow; it.deliveredQty += shipNow;
+            db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'OUT', qty: -shipNow, ref: doc.docNo, note: 'ส่งส่วนที่ค้าง (Partial)' });
+          }
+          if (it.deliveredQty < it.qty) stillPartial = true;
+        }
+      });
+      if (!stillPartial) { doc.deliveryStatus = 'delivered'; if (doc.type === 'REC') doc.status = 'completed'; }
+      saveDB(db); showToast('อัปเดตการจัดส่งเรียบร้อย'); renderClaimsPage();
+    }
+    document.getElementById('btn-new-claim').addEventListener('click', () => document.getElementById('modal-claim').classList.add('open'));
+    document.getElementById('form-claim').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const docNo = document.getElementById('clm-doc').value, prod = db.products.find(p => p.id === Number(document.getElementById('clm-prod').value));
+      const qty = Number(document.getElementById('clm-qty').value), actionType = document.getElementById('clm-action').value, reason = document.getElementById('clm-reason').value.trim();
+      const doc = db.documents.find(d => d.docNo === docNo), cust = doc ? db.customers.find(c => c.id === doc.customerId) : null;
+      const claimNo = generateNextClaimNo(db);
+      if (prod && actionType === 'return') { prod.stock += qty; db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'IN', qty, ref: claimNo, note: 'คืนสินค้าดีจากการเคลม' }); }
+      else if (prod) db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'CLAIM_DEFECT', qty: 0, ref: claimNo, note: 'ชำรุด: ' + reason });
+      db.claims.push({ id: db.claims.length+1, claimNo, date: todayStr(), docNo, customerName: cust?cust.name:'-', sku: prod.sku, productName: prod.name, qty, reason, actionType, status: 'approved' });
+      saveDB(db); closeModal('modal-claim'); showToast(`บันทึก ${claimNo} เรียบร้อย`); renderClaimsPage();
+    });
+    renderClaimsPage();
+    window.closeModal = closeModal;
+    window.fulfillRemaining = fulfillRemaining;
+    }
+  </script>
+</body>
+</html>
