@@ -13,35 +13,35 @@ const ROLES = Object.freeze({
     name: 'สิทธิศักดิ์',
     label: 'ผู้บริหาร (Admin / ดูแลงาน)',
     desc: 'ดูแลภาพรวมทั้งหมด, กำหนดบทบาทผู้ใช้ (1 คน : 1 บทบาท), Void คืนสต็อก และตั้งค่าระบบ',
-    permissions: ['dashboard', 'inventory', 'inventory_edit', 'documents', 'documents_edit', 'billing', 'void', 'customers', 'analytics', 'claims', 'settings']
+    permissions: ['dashboard', 'inventory', 'inventory_edit', 'documents', 'doc_create', 'billing', 'doc_dispatch', 'void', 'customers', 'customers_edit', 'analytics', 'analytics_sales', 'analytics_export', 'analytics_profit', 'claims', 'claims_edit', 'settings']
   },
   sales: {
     id: 'sales',
     name: 'สมชาย (พนักงานขาย)',
     label: 'พนักงานขาย (เซล / Sales)',
-    desc: 'ออกใบเสนอราคา/ใบแจ้งหนี้, จัดการลูกค้าขายส่ง และตรวจสอบสต็อกคงเหลือ',
-    permissions: ['dashboard', 'inventory', 'documents', 'documents_edit', 'customers']
+    desc: 'สร้างและส่งต่อเอกสารต้นน้ำ (QT → INV), ยกเลิกเฉพาะ QT, จัดการลูกค้า และดูคลัง/เคลม/รายงานแบบอ่านอย่างเดียว',
+    permissions: ['dashboard', 'inventory', 'documents', 'doc_create', 'void_qt', 'customers', 'customers_edit', 'analytics', 'analytics_sales', 'claims']
   },
   finance: {
     id: 'finance',
     name: 'สุดารัตน์ (การเงิน)',
     label: 'เจ้าหน้าที่การเงิน (การจ่ายเงิน/วางบิล)',
-    desc: 'ออกใบวางบิล (BN), ใบเสร็จรับเงิน (REC), คุม VAT/งวดชำระ และดูรายงานยอดขาย',
-    permissions: ['dashboard', 'documents', 'documents_edit', 'billing', 'customers', 'analytics']
+    desc: 'แปลงเอกสารการเงิน (INV → BN, DO → REC), จัดการลูกค้า, ดู/ส่งออกรายงานครบ 4 แท็บ และดูคลัง/เคลมแบบอ่านอย่างเดียว',
+    permissions: ['dashboard', 'inventory', 'documents', 'billing', 'customers', 'customers_edit', 'analytics', 'analytics_sales', 'analytics_export', 'analytics_profit', 'claims']
   },
   warehouse: {
     id: 'warehouse',
     name: 'กิตติพงษ์ (คลังสินค้า)',
     label: 'ฝ่ายคลังสินค้า (Warehouse)',
-    desc: 'เพิ่ม/แก้ไขสินค้าหน่วยแพ็ค, รับเข้าสต็อก และดูรายงาน Stock Card Movement 5 คอลัมน์',
-    permissions: ['dashboard', 'inventory', 'inventory_edit', 'analytics', 'claims']
+    desc: 'จัดการสินค้า/หมวดหมู่/รับเข้าสต็อก, ออกใบส่งสินค้า (BN → DO), ส่งแบ่งรอบ & เคลม และรายงานสต็อก (แท็บ 2–3)',
+    permissions: ['dashboard', 'inventory', 'inventory_edit', 'documents', 'doc_dispatch', 'customers', 'analytics', 'analytics_export', 'claims', 'claims_edit']
   },
   delivery: {
     id: 'delivery',
     name: 'วิชัย (พนักงานส่งของ)',
     label: 'พนักงานส่งของ (Delivery)',
-    desc: 'ตรวจสอบใบส่งสินค้า (DO), ยืนยันจัดส่งแบ่งรอบ (Partial Delivery) และบันทึกเคลมหน้างาน',
-    permissions: ['dashboard', 'documents', 'claims']
+    desc: 'ดูและพิมพ์ PDF เฉพาะใบส่งสินค้า (DO), ดูข้อมูลติดต่อลูกค้า และยืนยันส่งแบ่งรอบ & บันทึกเคลมหน้างาน',
+    permissions: ['dashboard', 'documents', 'customers', 'claims', 'claims_edit']
   }
 });
 
@@ -248,6 +248,15 @@ function hasPermission(db, perm) {
   return role.permissions.includes(perm);
 }
 
+function getStockStatusInfo(stock, minStock) {
+  const s = Number(stock || 0);
+  const m = Number(minStock || 0);
+  if (s < 0) return { code: 'backorder', label: 'ติดค้าง', pillClass: 'pill-backorder', isDangerNum: true };
+  if (s === 0) return { code: 'out', label: 'หมด', pillClass: 'pill-danger', isDangerNum: true };
+  if (s <= m) return { code: 'low', label: 'ใกล้หมด', pillClass: 'pill-warning', isDangerNum: false };
+  return { code: 'ok', label: 'พร้อมขาย', pillClass: 'pill-success', isDangerNum: false };
+}
+
 function getStockAtDate(db, product, targetDate) {
   let stock = product.stock;
   db.stockMovements.forEach(m => {
@@ -255,7 +264,7 @@ function getStockAtDate(db, product, targetDate) {
       stock -= m.qty;
     }
   });
-  return Math.max(0, stock);
+  return stock;
 }
 
 function getStockCardMovementReport(db, yearMonth) {
@@ -274,7 +283,7 @@ function getStockCardMovementReport(db, yearMonth) {
       }
     });
 
-    const openingStock = Math.max(0, closingStock - totalIn + totalOut);
+    const openingStock = closingStock - totalIn + totalOut;
 
     return { sku: p.sku, name: p.name, openingStock, totalIn, totalOut, closingStock };
   });

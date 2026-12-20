@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ส่งแบ่งรอบ & เคลมสินค้า | Mangkang Flow</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -55,21 +55,33 @@
     </div>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/layout.js"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/layout.js?v=4"></script>
   <script>
     if (initLayout('claims', 'ส่งแบ่งรอบ & เคลมสินค้า (Phase 2)', 'จัดการการจัดส่งตามสต็อกจริง (Partial Delivery) และเคลมชำรุด')) {
     let db = loadDB();
+    const canEditClaims = hasPermission(db, 'claims_edit');
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function syncClaimsControls() {
+      const btnNew = document.getElementById('btn-new-claim');
+      if (btnNew) {
+        btnNew.disabled = !canEditClaims;
+        btnNew.title = canEditClaims ? '' : 'บทบาทปัจจุบันไม่มีสิทธิ์บันทึกใบเคลม';
+      }
+    }
     function renderClaimsPage() {
       db = loadDB();
+      syncClaimsControls();
       const partials = db.documents.filter(d => d.deliveryStatus === 'partial' && d.status !== 'void' && !d.isConverted);
       document.getElementById('partial-body').innerHTML = partials.length === 0
         ? `<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">จัดส่งครบทุกรายการแล้ว</td></tr>`
         : partials.map(d => {
             const cust = db.customers.find(c => c.id === d.customerId);
             const lines = d.items.filter(it => it.deliveredQty < it.qty).map(it => `${it.sku} ค้างส่ง <strong>${it.qty-it.deliveredQty} แพ็ค</strong>`).join('<br>');
-            return `<tr><td><strong>${d.docNo}</strong></td><td>${cust?cust.name:'-'}</td><td>${lines}</td><td><span class="status-pill pill-warning">ค้างส่งบางส่วน</span></td><td><button class="btn btn-success-soft btn-sm" onclick="fulfillRemaining(${d.id})">✓ ยืนยันส่งส่วนที่เหลือ</button></td></tr>`;
+            const fulfillBtn = canEditClaims
+              ? `<button class="btn btn-success-soft btn-sm" onclick="fulfillRemaining(${d.id})">✓ ยืนยันส่งส่วนที่เหลือ</button>`
+              : `<button class="btn btn-success-soft btn-sm" disabled title="บทบาทปัจจุบันไม่มีสิทธิ์จัดการจัดส่งหรือบันทึกใบเคลม">✓ ยืนยันส่งส่วนที่เหลือ</button>`;
+            return `<tr><td><strong>${d.docNo}</strong></td><td>${cust?cust.name:'-'}</td><td>${lines}</td><td><span class="status-pill pill-warning">ค้างส่งบางส่วน</span></td><td>${fulfillBtn}</td></tr>`;
           }).join('');
 
       document.getElementById('claims-body').innerHTML = [...db.claims].reverse().map(c => `
@@ -80,26 +92,45 @@
       document.getElementById('clm-prod').innerHTML = db.products.map(p => `<option value="${p.id}">${p.sku} - ${p.name}</option>`).join('');
     }
     function fulfillRemaining(docId) {
+      if (!canEditClaims) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์จัดการจัดส่งหรือบันทึกใบเคลม'); return; }
       const doc = db.documents.find(d => d.id === docId); if (!doc) return;
       let stillPartial = false;
+      let fulfilledAny = false;
+      const blocked = [];
       doc.items.forEach(it => {
         const remain = it.qty - it.deliveredQty;
         if (remain > 0) {
           const prod = db.products.find(p => p.id === it.productId);
-          const shipNow = prod ? Math.min(remain, prod.stock) : 0;
-          if (shipNow > 0) {
-            prod.stock -= shipNow; it.deliveredQty += shipNow;
-            db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'OUT', qty: -shipNow, ref: doc.docNo, note: 'ส่งส่วนที่ค้าง (Partial)' });
+          if (!prod || Number(prod.stock || 0) < 0) {
+            stillPartial = true;
+            blocked.push(prod ? `${prod.sku} (${prod.stock} แพ็ค)` : it.sku);
+          } else {
+            it.deliveredQty = it.qty;
+            fulfilledAny = true;
           }
-          if (it.deliveredQty < it.qty) stillPartial = true;
         }
       });
-      if (!stillPartial) { doc.deliveryStatus = 'delivered'; if (doc.type === 'REC') doc.status = 'completed'; }
-      saveDB(db); showToast('อัปเดตการจัดส่งเรียบร้อย'); renderClaimsPage();
+      if (blocked.length > 0 && !fulfilledAny) {
+        showToast(`สต็อกยังติดค้าง (${blocked.join(', ')}) กรุณารับสินค้าเข้าคลังให้เพียงพอก่อนยืนยัน`);
+        return;
+      }
+      if (!stillPartial) {
+        doc.deliveryStatus = 'delivered';
+        if (doc.type === 'REC') doc.status = 'completed';
+      }
+      saveDB(db);
+      showToast(stillPartial
+        ? `ยืนยันส่งบางรายการแล้ว แต่ยังต้องรับเข้าสต็อกเพิ่ม: ${blocked.join(', ')}`
+        : 'ยืนยันส่งมอบส่วนที่เหลือครบเรียบร้อย');
+      renderClaimsPage();
     }
-    document.getElementById('btn-new-claim').addEventListener('click', () => document.getElementById('modal-claim').classList.add('open'));
+    document.getElementById('btn-new-claim').addEventListener('click', () => {
+      if (!canEditClaims) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์จัดการจัดส่งหรือบันทึกใบเคลม'); return; }
+      document.getElementById('modal-claim').classList.add('open');
+    });
     document.getElementById('form-claim').addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!canEditClaims) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์จัดการจัดส่งหรือบันทึกใบเคลม'); return; }
       const docNo = document.getElementById('clm-doc').value, prod = db.products.find(p => p.id === Number(document.getElementById('clm-prod').value));
       const qty = Number(document.getElementById('clm-qty').value), actionType = document.getElementById('clm-action').value, reason = document.getElementById('clm-reason').value.trim();
       const doc = db.documents.find(d => d.docNo === docNo), cust = doc ? db.customers.find(c => c.id === doc.customerId) : null;

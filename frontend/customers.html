@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ฐานข้อมูลลูกค้า | Mangkang Flow</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -43,32 +43,48 @@
     </div>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/layout.js"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/layout.js?v=4"></script>
   <script>
     if (initLayout('customers', 'ฐานข้อมูลลูกค้าขายส่ง', 'ค้นหาและดึงข้อมูลลูกค้าไปออกใบเสนอราคา/ใบวางบิลได้ทันที')) {
     let db = loadDB();
+    const canEditCustomer = hasPermission(db, 'customers_edit');
+    const canCreateDoc = hasPermission(db, 'doc_create');
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function syncCustomerControls() {
+      const btnAdd = document.getElementById('btn-add-cus');
+      if (btnAdd) {
+        btnAdd.disabled = !canEditCustomer;
+        btnAdd.title = canEditCustomer ? '' : 'บทบาทปัจจุบันไม่มีสิทธิ์เพิ่มหรือแก้ไขข้อมูลลูกค้า';
+      }
+    }
     function renderCustomers() {
       db = loadDB();
-      const canBilling = hasPermission(db, 'billing');
+      syncCustomerControls();
       const q = document.getElementById('cus-search').value.toLowerCase();
       const list = db.customers.filter(c => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.phone.includes(q) || c.taxId.includes(q));
       document.getElementById('cus-table-body').innerHTML = list.map(c => {
         const docs = db.documents.filter(d => d.customerId === c.id && d.status !== 'void' && d.type !== 'QT' && !d.isConverted);
         const spent = docs.reduce((s, d) => s + d.grandTotal, 0);
+        const docBtn = canCreateDoc
+          ? `<a href="documents.html?action=new&type=QT&customerId=${c.id}" class="btn btn-soft btn-sm">ออกใบเสนอราคา</a>`
+          : `<button type="button" class="btn btn-soft btn-sm" disabled title="บทบาทปัจจุบันไม่มีสิทธิ์ออกใบเสนอราคา">ออกใบเสนอราคา</button>`;
+        const editBtn = canEditCustomer
+          ? `<button type="button" class="btn btn-secondary btn-sm" onclick="editCustomer(${c.id})">แก้ไข</button>`
+          : `<button type="button" class="btn btn-secondary btn-sm" disabled title="บทบาทปัจจุบันไม่มีสิทธิ์เพิ่มหรือแก้ไขข้อมูลลูกค้า">แก้ไข</button>`;
         return `
           <tr>
             <td><strong>${c.code}</strong></td>
             <td><strong>${c.name}</strong><div style="font-size:12px;color:var(--text-muted)">${c.address}</div></td>
             <td>${c.taxId}</td><td>${c.phone}</td>
             <td class="num-col"><strong>${formatMoney(spent)}</strong> <span style="font-size:12px;color:var(--text-muted)">(${docs.length} บิล)</span></td>
-            <td><div style="display:flex;gap:6px"><a href="${canBilling ? `documents.html?action=new&type=BN&customerId=${c.id}` : '#'}" class="btn btn-soft btn-sm"${canBilling ? '' : ' aria-disabled="true" title="บทบาทปัจจุบันไม่มีสิทธิ์เข้าถึง" onclick="event.preventDefault();showToast(\'บทบาทปัจจุบันไม่มีสิทธิ์ออกใบวางบิลหรือใบเสร็จรับเงิน\')"'}>วางบิล</a><button class="btn btn-secondary btn-sm" onclick="editCustomer(${c.id})">แก้ไข</button></div></td>
+            <td><div style="display:flex;gap:6px">${docBtn}${editBtn}</div></td>
           </tr>
         `;
       }).join('');
     }
     function editCustomer(id) {
+      if (!canEditCustomer) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์เพิ่มหรือแก้ไขข้อมูลลูกค้า'); return; }
       const c = db.customers.find(x => x.id === id); if (!c) return;
       document.getElementById('modal-cus-title').textContent = 'แก้ไขข้อมูลลูกค้า';
       document.getElementById('cus-id').value = c.id; document.getElementById('cus-code').value = c.code;
@@ -77,6 +93,7 @@
       document.getElementById('modal-customer').classList.add('open');
     }
     document.getElementById('btn-add-cus').addEventListener('click', () => {
+      if (!canEditCustomer) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์เพิ่มหรือแก้ไขข้อมูลลูกค้า'); return; }
       document.getElementById('modal-cus-title').textContent = 'เพิ่มลูกค้าใหม่';
       document.getElementById('form-customer').reset(); document.getElementById('cus-id').value = '';
       document.getElementById('cus-code').value = generateNextCustomerCode(db);
@@ -84,6 +101,7 @@
     });
     document.getElementById('form-customer').addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!canEditCustomer) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์เพิ่มหรือแก้ไขข้อมูลลูกค้า'); return; }
       const id = document.getElementById('cus-id').value;
       const payload = { code: document.getElementById('cus-code').value, name: document.getElementById('cus-name').value.trim(), taxId: document.getElementById('cus-tax').value.trim(), phone: document.getElementById('cus-phone').value.trim(), address: document.getElementById('cus-address').value.trim() };
       if (id) { const idx = db.customers.findIndex(x => x.id === Number(id)); if (idx >= 0) db.customers[idx] = { ...db.customers[idx], ...payload }; }

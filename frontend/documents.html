@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>เอกสารขาย & ใบวางบิล | Mangkang Flow</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
   <div class="app-shell">
@@ -12,32 +12,60 @@
     <main class="main-content">
       <header class="topbar" id="app-topbar"></header>
 
-      <section class="card">
-        <div class="toolbar">
-          <div class="toolbar-group">
-            <select class="form-control" id="doc-type-filter">
-              <option value="">ทุกประเภทเอกสาร</option>
-              <option value="QT">ใบเสนอราคา (QT)</option>
-              <option value="INV">ใบแจ้งหนี้ (INV)</option>
-              <option value="BN">ใบวางบิล (BN)</option>
-              <option value="DO">ใบส่งสินค้า (DO)</option>
-              <option value="REC">ใบเสร็จรับเงิน (REC)</option>
-            </select>
-            <input type="text" class="form-control" id="doc-search" placeholder="ค้นหาเลขที่เอกสาร หรือชื่อลูกค้า..." style="width:240px">
+      <section class="card doc-card">
+        <!-- แถวที่ 1: แท็บประเภทเอกสาร + ปุ่มลัดสร้างเอกสารแยกสี -->
+        <div class="doc-header-row1">
+          <div class="doc-tabs-bar" id="doc-type-tabs" role="tablist">
+            <button type="button" class="doc-tab-btn active" data-type="" role="tab" aria-selected="true">เอกสารทั้งหมด (<span id="doc-total-count">0</span>)</button>
+            <button type="button" class="doc-tab-btn" data-type="QT" role="tab" aria-selected="false">ใบเสนอราคา (QT)</button>
+            <button type="button" class="doc-tab-btn" data-type="INV" role="tab" aria-selected="false">ใบแจ้งหนี้ (INV)</button>
+            <button type="button" class="doc-tab-btn" data-type="BN" role="tab" aria-selected="false">ใบวางบิล (BN)</button>
+            <button type="button" class="doc-tab-btn" data-type="DO" role="tab" aria-selected="false">ใบส่งสินค้า (DO)</button>
+            <button type="button" class="doc-tab-btn" data-type="REC" role="tab" aria-selected="false">ใบเสร็จรับเงิน (REC)</button>
           </div>
-          <div class="toolbar-group">
-            <button class="btn btn-soft" id="btn-new-bn">+ ออกใบวางบิล (BN)</button>
-            <button class="btn btn-primary" id="btn-new-doc">+ สร้างเอกสารขายใหม่</button>
+          <div class="doc-quick-create" id="doc-quick-create">
+            <button type="button" class="btn btn-sm doc-btn-qt" data-new-type="QT">+ ใบเสนอราคา (QT)</button>
+            <button type="button" class="btn btn-sm doc-btn-inv" data-new-type="INV">+ ใบแจ้งหนี้ (INV)</button>
           </div>
         </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>เลขที่เอกสาร</th><th>ประเภท</th><th>ลูกค้า</th><th>VAT / งวดชำระ</th><th class="num-col">ยอดสุทธิ</th><th>สถานะ / จัดส่ง</th><th>จัดการ</th></tr>
-            </thead>
-            <tbody id="doc-table-body"></tbody>
-          </table>
+        <!-- แถวที่ 2: ลำดับมาตรฐาน + ตัวกรองเดือน + ค้นหา + Export CSV -->
+        <div class="doc-header-row2">
+          <div class="doc-flow-hint">
+            <span>ลำดับมาตรฐาน:</span>
+            <strong>QT → INV (ตัดสต็อก) → BN → DO → REC</strong>
+          </div>
+          <div class="doc-filter-controls">
+            <select class="form-control" id="doc-month-filter" style="padding:8px 12px;font-size:13px">
+              <option value="">ทุกเดือน</option>
+            </select>
+            <input type="text" class="form-control" id="doc-search" placeholder="ค้นหาเลขที่เอกสาร หรือชื่อลูกค้า..." style="width:230px;padding:8px 12px;font-size:13px">
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-export-docs">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ตารางรายการเอกสาร -->
+        <div class="doc-table-section">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>เลขที่เอกสาร</th>
+                  <th>ประเภท</th>
+                  <th>อ้างอิงที่มา (Ref)</th>
+                  <th>ลูกค้า</th>
+                  <th>VAT / งวดชำระ</th>
+                  <th class="num-col">ยอดสุทธิ</th>
+                  <th>สถานะ / จัดส่ง</th>
+                  <th>ส่งต่อ / จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="doc-table-body"></tbody>
+            </table>
+          </div>
         </div>
       </section>
     </main>
@@ -57,9 +85,6 @@
             <select class="form-control" id="new-doc-type">
               <option value="QT">ใบเสนอราคา (QT) — ยังไม่ตัดสต็อก</option>
               <option value="INV">ใบแจ้งหนี้ (INV) — ตัดสต็อกอัตโนมัติ</option>
-              <option value="BN">ใบวางบิล (BN) — เรียกเก็บเงิน/วางบิล</option>
-              <option value="DO">ใบส่งสินค้า (DO) — ตัดสต็อกอัตโนมัติ</option>
-              <option value="REC">ใบเสร็จรับเงิน (REC) — ตัดสต็อกอัตโนมัติ</option>
             </select>
           </div>
           <div class="form-group"><label>เลือกลูกค้า</label><select class="form-control" id="new-doc-customer" required></select></div>
@@ -82,10 +107,19 @@
         </div>
 
         <div style="margin-top:16px;padding:14px;background:var(--bg-shell);border-radius:12px">
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
-            <select class="form-control" id="pick-product" style="flex:1;min-width:200px"></select>
-            <input type="number" class="form-control" id="pick-qty" value="10" min="1" style="width:95px" title="จำนวนแพ็ค">
-            <input type="number" class="form-control" id="pick-price" placeholder="ราคา/แพ็ค" style="width:120px" title="ปรับราคาต่อแพ็คได้ (เช่น 200 x 10 = 2,000 บาท)">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
+            <div style="display:flex;flex-direction:column;gap:5px;flex:1;min-width:200px">
+              <label for="pick-product" style="font-size:12px;font-weight:600;color:var(--text-muted)">เลือกสินค้า</label>
+              <select class="form-control" id="pick-product"></select>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;width:110px">
+              <label for="pick-qty" style="font-size:12px;font-weight:600;color:var(--text-muted)">จำนวน (แพ็ค)</label>
+              <input type="number" class="form-control" id="pick-qty" value="10" min="1" title="จำนวนแพ็ค">
+            </div>
+            <div style="display:flex;flex-direction:column;gap:5px;width:130px">
+              <label for="pick-price" style="font-size:12px;font-weight:600;color:var(--text-muted)">ราคา/แพ็ค (บาท)</label>
+              <input type="number" class="form-control" id="pick-price" placeholder="ราคา/แพ็ค" readonly style="background:#F4F7FC;cursor:not-allowed;" title="ราคาขายมาตรฐานจากหน้าคลังสินค้า">
+            </div>
             <button type="button" class="btn btn-soft" id="btn-add-line">+ เพิ่มรายการ</button>
           </div>
           <table>
@@ -107,6 +141,31 @@
     </div>
   </div>
 
+  <!-- Modal ยกเลิกเอกสาร (Void) -->
+  <div class="modal-backdrop" id="modal-void-doc">
+    <div class="modal-box" style="max-width:480px">
+      <div class="modal-header">
+        <h3>ยกเลิกเอกสาร (Void)</h3>
+        <button class="modal-close" type="button" onclick="closeModal('modal-void-doc')">×</button>
+      </div>
+      <form id="form-void-doc">
+        <input type="hidden" id="void-doc-id">
+        <div class="void-alert-box">
+          <div>ต้องการยกเลิกเอกสาร <strong id="void-doc-label">-</strong></div>
+          <div id="void-stock-hint" style="margin-top:4px;font-size:12.5px">ระบบจะคืนสต็อกสินค้ากลับเข้าคลังอัตโนมัติ</div>
+        </div>
+        <div class="form-group full">
+          <label for="void-reason">สาเหตุการยกเลิกเอกสาร <span style="color:var(--danger-text)">*</span></label>
+          <textarea class="form-control" id="void-reason" rows="3" placeholder="เช่น ออกเอกสารผิดพลาด, ลูกค้าขอยกเลิกคำสั่งซื้อ..." required></textarea>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('modal-void-doc')">ปิด</button>
+          <button type="submit" class="btn btn-danger">ยืนยันยกเลิกเอกสาร</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal พรีวิว PDF -->
   <div class="modal-backdrop" id="modal-print-doc">
     <div class="modal-box modal-lg">
@@ -119,63 +178,206 @@
     </div>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/layout.js"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/layout.js?v=4"></script>
   <script>
     if (initLayout('documents', 'เอกสารขาย & ใบวางบิล (BN)', 'รองรับ QT → INV → ใบวางบิล (BN) → DO → REC, VAT 3 แบบ, แบ่งงวด, Void คืนสต็อก และ PDF')) {
     let db = loadDB();
     let draftLines = [];
-    const canEditDoc = hasPermission(db, 'documents_edit');
+    const isDeliveryOnly = db.currentRole === 'delivery';
+    let activeDocTypeFilter = isDeliveryOnly ? 'DO' : '';
+    const canDocCreate = hasPermission(db, 'doc_create');
     const canBilling = hasPermission(db, 'billing');
+    const canDocDispatch = hasPermission(db, 'doc_dispatch');
     const canVoid = hasPermission(db, 'void');
+    const canVoidQt = hasPermission(db, 'void_qt');
+    const UPSTREAM_TYPES = ['QT', 'INV'];
+
+    function canVoidDoc(doc) {
+      if (!doc || doc.status === 'void' || doc.isConverted) return false;
+      if (canVoid) return true;
+      if (canVoidQt && doc.type === 'QT') return true;
+      return false;
+    }
+
+    function canConvertStep(fromType, nextType) {
+      if (NEXT_FLOW[fromType] !== nextType) return false;
+      if (fromType === 'QT' && nextType === 'INV') return canDocCreate;
+      if (fromType === 'INV' && nextType === 'BN') return canBilling;
+      if (fromType === 'BN' && nextType === 'DO') return canDocDispatch;
+      if (fromType === 'DO' && nextType === 'REC') return canBilling;
+      return false;
+    }
+
+    const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const NEXT_FLOW = { QT: 'INV', INV: 'BN', BN: 'DO', DO: 'REC' };
+    const NEXT_STEP_LABEL = {
+      INV: 'ออกใบแจ้งหนี้ →',
+      BN: 'ออกใบวางบิล →',
+      DO: 'ออกใบส่งสินค้า →',
+      REC: 'ออกใบเสร็จ →'
+    };
+    const NEXT_STEP_CLS = {
+      INV: 'doc-btn-inv',
+      BN: 'doc-btn-bn',
+      DO: 'doc-btn-do',
+      REC: 'doc-btn-rec'
+    };
+    const TYPE_PILL_CLS = {
+      QT: 'pill-info',
+      INV: 'pill-info',
+      BN: 'pill-purple',
+      DO: 'pill-warning',
+      REC: 'pill-success'
+    };
+
+    function escHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function extractRefDocNo(note) {
+      const m = String(note || '').match(/\b(?:QT|INV|BN|DO|REC)-\d{4}-\d+\b/i);
+      return m ? m[0].toUpperCase() : '';
+    }
+
+    function formatMonthLabel(ym) {
+      const parts = String(ym || '').split('-');
+      if (parts.length !== 2) return ym;
+      const mIdx = Number(parts[1]) - 1;
+      const mName = THAI_MONTHS_SHORT[mIdx] || parts[1];
+      return `${mName} ${parts[0]}`;
+    }
 
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function syncQuickCreateButtons() {
+      const wrap = document.getElementById('doc-quick-create');
+      if (wrap) wrap.style.display = canDocCreate ? '' : 'none';
+      document.querySelectorAll('#doc-quick-create [data-new-type]').forEach(btn => {
+        btn.style.display = canDocCreate ? '' : 'none';
+        btn.disabled = !canDocCreate;
+      });
+      const exportBtn = document.getElementById('btn-export-docs');
+      if (exportBtn) exportBtn.style.display = isDeliveryOnly ? 'none' : '';
+      if (isDeliveryOnly) {
+        activeDocTypeFilter = 'DO';
+        document.querySelectorAll('#doc-type-tabs .doc-tab-btn').forEach(btn => {
+          btn.style.display = btn.getAttribute('data-type') === 'DO' ? '' : 'none';
+        });
+        const flowHint = document.querySelector('.doc-flow-hint');
+        if (flowHint) flowHint.innerHTML = '<span>ใบส่งสินค้า (DO):</span><strong>โหมดดูและพิมพ์ PDF เท่านั้น</strong>';
+      }
+    }
 
     function syncDocTypeOptions() {
       const typeSelect = document.getElementById('new-doc-type');
       Array.from(typeSelect.options).forEach(opt => {
-        if (opt.value === 'BN' || opt.value === 'REC') {
-          opt.disabled = !canBilling;
-          opt.hidden = !canBilling;
+        const allowed = UPSTREAM_TYPES.includes(opt.value) && canDocCreate;
+        opt.disabled = !allowed;
+        opt.hidden = !allowed;
+      });
+    }
+
+    function syncMonthFilterOptions() {
+      const sel = document.getElementById('doc-month-filter');
+      const prev = sel.value;
+      const monthsSet = new Set();
+      (db.documents || []).forEach(d => {
+        if (typeof d.date === 'string' && d.date.length >= 7) {
+          monthsSet.add(d.date.slice(0, 7));
         }
+      });
+      const months = [...monthsSet].sort((a, b) => b.localeCompare(a));
+      sel.innerHTML = `<option value="">ทุกเดือน</option>` +
+        months.map(ym => `<option value="${escHtml(ym)}">${escHtml(formatMonthLabel(ym))}</option>`).join('');
+      sel.value = months.includes(prev) ? prev : '';
+    }
+
+    function getFilteredDocuments() {
+      const monthF = document.getElementById('doc-month-filter').value;
+      const q = document.getElementById('doc-search').value.trim().toLowerCase();
+      return (db.documents || []).filter(d => {
+        if (isDeliveryOnly && d.type !== 'DO') return false;
+        if (activeDocTypeFilter && d.type !== activeDocTypeFilter) return false;
+        if (monthF && !(typeof d.date === 'string' && d.date.startsWith(monthF))) return false;
+        if (q) {
+          const cust = db.customers.find(c => c.id === d.customerId);
+          const matchNo = String(d.docNo || '').toLowerCase().includes(q);
+          const matchCust = cust ? String(cust.name || '').toLowerCase().includes(q) : false;
+          const matchRef = extractRefDocNo(d.note).toLowerCase().includes(q);
+          if (!matchNo && !matchCust && !matchRef) return false;
+        }
+        return true;
       });
     }
 
     function renderDocuments() {
       db = loadDB();
       syncDocTypeOptions();
-      if (!canEditDoc) document.getElementById('btn-new-doc').disabled = true;
-      if (!canBilling) document.getElementById('btn-new-bn').disabled = true;
+      syncQuickCreateButtons();
+      syncMonthFilterOptions();
 
-      const typeF = document.getElementById('doc-type-filter').value;
-      const q = document.getElementById('doc-search').value.toLowerCase();
-      const docs = db.documents.filter(d => {
-        const cust = db.customers.find(c => c.id === d.customerId);
-        return (!typeF || d.type === typeF) && (d.docNo.toLowerCase().includes(q) || (cust ? cust.name.toLowerCase() : '').includes(q));
+      document.getElementById('doc-total-count').textContent = (db.documents || []).length;
+      document.querySelectorAll('#doc-type-tabs .doc-tab-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-type') === activeDocTypeFilter;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
       });
 
-      const nextFlow = { QT: 'INV', INV: 'BN', BN: 'DO', DO: 'REC' };
-      document.getElementById('doc-table-body').innerHTML = [...docs].reverse().map(doc => {
+      const docs = getFilteredDocuments();
+      const tbody = document.getElementById('doc-table-body');
+      if (docs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:26px">ไม่พบเอกสารตามเงื่อนไขที่เลือก</td></tr>`;
+        return;
+      }
+
+      const stMap = {
+        completed: ['pill-success', 'เสร็จสมบูรณ์'],
+        pending: ['pill-warning', 'รอดำเนินการ'],
+        draft: ['pill-info', 'ใบเสนอราคา'],
+        void: ['pill-danger', 'ยกเลิก (Void)']
+      };
+
+      tbody.innerHTML = [...docs].reverse().map(doc => {
         const cust = db.customers.find(c => c.id === doc.customerId);
-        const stMap = { completed: ['pill-success', 'เสร็จสมบูรณ์'], pending: ['pill-warning', 'รอดำเนินการ'], draft: ['pill-info', 'ใบเสนอราคา'], void: ['pill-danger', 'ยกเลิก (Void)'] };
         const [stCls, stTxt] = stMap[doc.status] || ['pill-info', doc.status];
         const delvTxt = doc.deliveryStatus === 'partial' ? '• ส่งบางส่วน' : doc.deliveryStatus === 'delivered' ? '• ส่งครบ' : '';
-        const nextType = nextFlow[doc.type];
-        const typeCls = doc.type === 'BN' ? 'pill-purple' : 'pill-info';
+        const nextType = NEXT_FLOW[doc.type];
+        const typeCls = TYPE_PILL_CLS[doc.type] || 'pill-info';
+        const refNo = extractRefDocNo(doc.note);
+        const refHtml = refNo
+          ? `<span class="ref-pill">${escHtml(refNo)}</span>`
+          : `<span class="ref-origin">เอกสารตั้งต้น</span>`;
+        const deductedHtml = (doc.type !== 'QT' && doc.status !== 'void')
+          ? `<div class="stock-deducted-tag">✓ ตัดสต็อกแล้ว</div>`
+          : '';
+        const canConvertNext = Boolean(nextType && doc.status !== 'void' && !doc.isConverted && canConvertStep(doc.type, nextType));
+        const canVoidThis = canVoidDoc(doc);
 
         return `
           <tr>
-            <td><strong>${doc.docNo}</strong><div style="font-size:12px;color:var(--text-muted)">${doc.date}</div></td>
-            <td><span class="status-pill ${typeCls}">${docTypeLabel(doc.type)}</span></td>
-            <td>${cust ? cust.name : '-'}</td>
-            <td><div style="font-size:12.5px">${vatTypeLabel(doc.vatType)}</div><div style="font-size:11.5px;color:var(--text-muted)">แบ่งชำระ ${doc.installments} งวด</div></td>
+            <td><strong>${escHtml(doc.docNo)}</strong><div style="font-size:12px;color:var(--text-muted)">${escHtml(doc.date)}</div></td>
+            <td>
+              <div><span class="status-pill ${typeCls}">${escHtml(docTypeLabel(doc.type))}</span></div>
+              ${deductedHtml}
+            </td>
+            <td>${refHtml}</td>
+            <td class="doc-col-customer">${escHtml(cust ? cust.name : '-')}</td>
+            <td><div style="font-size:12.5px">${escHtml(vatTypeLabel(doc.vatType))}</div><div style="font-size:11.5px;color:var(--text-muted)">แบ่งชำระ ${doc.installments} งวด</div></td>
             <td class="num-col"><strong>${formatMoney(doc.grandTotal)}</strong></td>
             <td><span class="status-pill ${stCls}">${stTxt} ${delvTxt}</span></td>
             <td>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
-                <button class="btn btn-secondary btn-sm" onclick="openPrintPreview(${doc.id})">PDF</button>
-                ${nextType && doc.status !== 'void' && !doc.isConverted && canEditDoc && (!(nextType === 'BN' || nextType === 'REC') || canBilling) ? `<button class="btn btn-soft btn-sm" onclick="convertDoc(${doc.id}, '${nextType}')">→ ออก ${nextType}</button>` : ''}
-                ${doc.status !== 'void' && !doc.isConverted && canVoid ? `<button class="btn btn-danger-soft btn-sm" onclick="voidDocument(${doc.id})">Void</button>` : ''}
+              <div class="doc-actions-row">
+                ${canConvertNext ? `<button type="button" class="btn btn-sm ${NEXT_STEP_CLS[nextType] || 'btn-soft'}" onclick="convertDoc(${doc.id}, '${nextType}')">${NEXT_STEP_LABEL[nextType] || ('ออก ' + nextType + ' →')}</button>` : ''}
+                <button type="button" class="btn btn-secondary btn-sm" onclick="openPrintPreview(${doc.id})" title="พรีวิวและพิมพ์ PDF">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <span>ดู PDF</span>
+                </button>
+                ${canVoidThis ? `<button type="button" class="btn btn-danger-soft btn-sm" onclick="voidDocument(${doc.id})">ยกเลิก</button>` : ''}
               </div>
             </td>
           </tr>
@@ -184,13 +386,13 @@
     }
 
     function openNewDocModal(defaultType, defaultCustomerId) {
+      if (!canDocCreate) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์สร้างเอกสารต้นน้ำ (QT / INV)'); return; }
       const rawTarget = (defaultType || 'QT').toUpperCase();
-      const targetType = ['QT', 'INV', 'BN', 'DO', 'REC'].includes(rawTarget) ? rawTarget : 'QT';
-      if (!canEditDoc) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์สร้างเอกสาร'); return; }
-      if ((targetType === 'BN' || targetType === 'REC') && !canBilling) {
-        showToast('บทบาทปัจจุบันไม่มีสิทธิ์ออกใบวางบิลหรือใบเสร็จรับเงิน');
+      if (!UPSTREAM_TYPES.includes(rawTarget)) {
+        showToast('ไม่สามารถสร้างเอกสารปลายน้ำข้ามขั้นได้ กรุณาส่งต่อจากเอกสารขั้นก่อนหน้า');
         return;
       }
+      const targetType = rawTarget;
       db = loadDB();
       syncDocTypeOptions();
       draftLines = [];
@@ -198,8 +400,8 @@
       document.getElementById('new-doc-vat').value = 'exclusive';
       document.getElementById('new-doc-inst').value = '1';
       document.getElementById('pick-qty').value = '10';
-      document.getElementById('new-doc-customer').innerHTML = db.customers.map(c => `<option value="${c.id}">${c.code} - ${c.name}</option>`).join('');
-      document.getElementById('pick-product').innerHTML = db.products.map(p => `<option value="${p.id}" data-price="${p.price}">${p.sku} ${p.name} (คงเหลือ ${p.stock} แพ็ค | ${formatMoney(p.price)})</option>`).join('');
+      document.getElementById('new-doc-customer').innerHTML = db.customers.map(c => `<option value="${c.id}">${escHtml(c.code)} - ${escHtml(c.name)}</option>`).join('');
+      document.getElementById('pick-product').innerHTML = db.products.map(p => `<option value="${p.id}" data-price="${p.price}">${escHtml(p.sku)} ${escHtml(p.name)} (คงเหลือ ${p.stock} แพ็ค | ${formatMoney(p.price)})</option>`).join('');
       syncPickPrice();
       document.getElementById('new-doc-type').value = targetType;
       if (defaultCustomerId) document.getElementById('new-doc-customer').value = defaultCustomerId;
@@ -220,8 +422,18 @@
         ? `<tr><td colspan="6" style="text-align:center;color:var(--text-muted)">ยังไม่ได้เพิ่มรายการสินค้า</td></tr>`
         : draftLines.map((line, i) => {
             const prod = db.products.find(p => p.id === line.productId);
-            const warn = prod && line.qty > prod.stock ? `<div style="font-size:11px;color:var(--danger-text)">ส่งได้ทันที ${prod.stock} แพ็ค (Partial)</div>` : '';
-            return `<tr><td>${line.sku} ${line.name}${warn}</td><td class="num-col">${line.qty} แพ็ค</td><td class="num-col">${prod?prod.stock:0} แพ็ค</td><td class="num-col">${formatMoney(line.price)}</td><td class="num-col"><strong>${formatMoney(line.qty*line.price)}</strong></td><td><button type="button" class="btn btn-danger-soft btn-sm" onclick="removeDraftLine(${i})">ลบ</button></td></tr>`;
+            const currentStock = prod ? prod.stock : 0;
+            let warn = '';
+            if (prod && line.qty > prod.stock) {
+              const canDeliver = Math.max(0, prod.stock);
+              const shortage = line.qty - canDeliver;
+              const afterStock = prod.stock - line.qty;
+              warn = `<div style="font-size:11px;font-weight:600;color:var(--danger-text)">ส่งได้ทันที ${canDeliver} แพ็ค • ขาดส่ง ${shortage} แพ็ค (สต็อกหลังหัก ${afterStock} แพ็ค)</div>`;
+            }
+            const stockHtml = currentStock <= 0
+              ? `<span style="color:var(--danger-text);font-weight:700">${currentStock} แพ็ค</span>`
+              : `${currentStock} แพ็ค`;
+            return `<tr><td>${escHtml(line.sku)} ${escHtml(line.name)}${warn}</td><td class="num-col">${line.qty} แพ็ค</td><td class="num-col">${stockHtml}</td><td class="num-col">${formatMoney(line.price)}</td><td class="num-col"><strong>${formatMoney(line.qty*line.price)}</strong></td><td><button type="button" class="btn btn-danger-soft btn-sm" onclick="removeDraftLine(${i})">ลบ</button></td></tr>`;
           }).join('');
 
       const rawSum = draftLines.reduce((s, l) => s + (l.qty * l.price), 0);
@@ -241,24 +453,22 @@
     document.getElementById('btn-add-line').addEventListener('click', () => {
       const prod = db.products.find(p => p.id === Number(document.getElementById('pick-product').value));
       const qty = Number(document.getElementById('pick-qty').value);
-      const rawPrice = document.getElementById('pick-price').value.trim();
-      const customPrice = Number(rawPrice);
       if (!prod || isNaN(qty) || qty <= 0) {
         showToast('กรุณาระบุจำนวนแพ็คที่มากกว่า 0');
         return;
       }
-      if (rawPrice === '' || isNaN(customPrice) || customPrice <= 0) {
-        showToast('ราคาต่อแพ็คต้องมากกว่า 0 บาท');
+      const unitPrice = Number(prod.price);
+      if (isNaN(unitPrice) || unitPrice <= 0) {
+        showToast('ไม่พบราคาขายมาตรฐานของสินค้านี้ในคลัง');
         return;
       }
+      document.getElementById('pick-price').value = unitPrice;
       const existingLine = draftLines.find(l => l.productId === prod.id);
       if (existingLine) {
-        const priceChanged = existingLine.price !== customPrice;
         existingLine.qty += qty;
-        existingLine.price = customPrice;
-        if (priceChanged) showToast(`รวมจำนวน ${prod.sku} เป็น ${existingLine.qty} แพ็ค (อัปเดตราคาเป็น ${formatMoney(customPrice)})`);
+        existingLine.price = unitPrice;
       } else {
-        draftLines.push({ productId: prod.id, sku: prod.sku, name: prod.name, qty, price: customPrice });
+        draftLines.push({ productId: prod.id, sku: prod.sku, name: prod.name, qty, price: unitPrice });
       }
       renderDraftLines();
     });
@@ -269,9 +479,9 @@
     document.getElementById('form-new-doc').addEventListener('submit', (e) => {
       e.preventDefault();
       const type = document.getElementById('new-doc-type').value;
-      if (!canEditDoc) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์สร้างเอกสาร'); return; }
-      if ((type === 'BN' || type === 'REC') && !canBilling) {
-        showToast('บทบาทปัจจุบันไม่มีสิทธิ์ออกใบวางบิลหรือใบเสร็จรับเงิน');
+      if (!canDocCreate) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์สร้างเอกสารต้นน้ำ (QT / INV)'); return; }
+      if (!UPSTREAM_TYPES.includes(type)) {
+        showToast('ไม่สามารถสร้างเอกสารปลายน้ำข้ามขั้นได้ กรุณาส่งต่อจากเอกสารขั้นก่อนหน้า');
         return;
       }
       if (draftLines.length === 0) { showToast('กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการ'); return; }
@@ -288,11 +498,12 @@
         const prod = db.products.find(p => p.id === line.productId);
         let deliveredQty = 0;
         if (shouldDeduct && prod) {
-          deliveredQty = Math.min(line.qty, prod.stock);
+          const oldStock = Number(prod.stock || 0);
+          deliveredQty = Math.min(line.qty, Math.max(0, oldStock));
           if (deliveredQty < line.qty) isPartial = true;
-          prod.stock -= deliveredQty;
-          if (deliveredQty > 0) {
-            db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'OUT', qty: -deliveredQty, ref: docNo, note: `ตัดสต็อกจาก ${docTypeLabel(type)}` });
+          prod.stock = oldStock - line.qty;
+          if (line.qty > 0) {
+            db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'OUT', qty: -line.qty, ref: docNo, note: `ตัดสต็อกจาก ${docTypeLabel(type)}` });
           }
         }
         return { ...line, deliveredQty };
@@ -309,12 +520,12 @@
     });
 
     function convertDoc(docId, nextType) {
-      if (!canEditDoc || ((nextType === 'BN' || nextType === 'REC') && !canBilling)) {
-        showToast('บทบาทปัจจุบันไม่มีสิทธิ์แปลงเอกสารนี้');
-        return;
-      }
       const oldDoc = db.documents.find(d => d.id === docId);
       if (!oldDoc || oldDoc.status === 'void' || oldDoc.isConverted) return;
+      if (!canConvertStep(oldDoc.type, nextType)) {
+        showToast('บทบาทปัจจุบันไม่มีสิทธิ์แปลงเอกสารขั้นตอนนี้');
+        return;
+      }
       const newDocNo = generateNextDocNo(db, nextType);
       const needDeduct = oldDoc.type === 'QT';
       let isPartial = false;
@@ -322,10 +533,11 @@
         const prod = db.products.find(p => p.id === it.productId);
         let delv = it.deliveredQty;
         if (needDeduct && prod) {
-          delv = Math.min(it.qty, prod.stock);
+          const oldStock = Number(prod.stock || 0);
+          delv = Math.min(it.qty, Math.max(0, oldStock));
           if (delv < it.qty) isPartial = true;
-          prod.stock -= delv;
-          if (delv > 0) db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'OUT', qty: -delv, ref: newDocNo, note: `แปลงจาก ${oldDoc.docNo}` });
+          prod.stock = oldStock - it.qty;
+          if (it.qty > 0) db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'OUT', qty: -it.qty, ref: newDocNo, note: `แปลงจาก ${oldDoc.docNo}` });
         }
         return { ...it, deliveredQty: delv };
       });
@@ -342,78 +554,193 @@
     }
 
     function voidDocument(docId) {
-      if (!canVoid) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์ยกเลิกเอกสาร'); return; }
       const doc = db.documents.find(d => d.id === docId);
       if (!doc || doc.status === 'void') return;
       if (doc.isConverted) {
         showToast('ไม่สามารถ Void เอกสารที่ถูกแปลงไปแล้วได้ กรุณา Void ที่เอกสารปลายทาง');
         return;
       }
-      const rawReason = prompt(`กรุณาระบุสาเหตุการยกเลิก ${doc.docNo} (จะดึงสต็อกคืนคลังอัตโนมัติ):`);
-      const reason = rawReason === null ? '' : rawReason.trim();
+      if (!canVoidDoc(doc)) {
+        showToast('บทบาทปัจจุบันไม่มีสิทธิ์ยกเลิกเอกสารนี้');
+        return;
+      }
+      document.getElementById('void-doc-id').value = String(doc.id);
+      document.getElementById('void-doc-label').textContent = `${doc.docNo} (${docTypeLabel(doc.type)})`;
+      document.getElementById('void-stock-hint').textContent = doc.type === 'QT'
+        ? 'ใบเสนอราคา (QT) ยังไม่ได้ตัดสต็อก เมื่อยกเลิกจะไม่กระทบยอดคลังสินค้า'
+        : 'ระบบจะคืนสต็อกสินค้าเต็มจำนวนตามรายการในเอกสารกลับเข้าคลังอัตโนมัติ';
+      const reasonInput = document.getElementById('void-reason');
+      reasonInput.value = '';
+      document.getElementById('modal-void-doc').classList.add('open');
+      if (typeof reasonInput.focus === 'function') reasonInput.focus();
+    }
+
+    document.getElementById('form-void-doc').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const docId = Number(document.getElementById('void-doc-id').value);
+      const doc = db.documents.find(d => d.id === docId);
+      if (!doc || doc.status === 'void') {
+        closeModal('modal-void-doc');
+        return;
+      }
+      if (doc.isConverted) {
+        showToast('ไม่สามารถ Void เอกสารที่ถูกแปลงไปแล้วได้ กรุณา Void ที่เอกสารปลายทาง');
+        closeModal('modal-void-doc');
+        return;
+      }
+      if (!canVoidDoc(doc)) {
+        showToast('บทบาทปัจจุบันไม่มีสิทธิ์ยกเลิกเอกสารนี้');
+        closeModal('modal-void-doc');
+        return;
+      }
+      const reason = document.getElementById('void-reason').value.trim();
       if (!reason) {
         showToast('กรุณาระบุสาเหตุการยกเลิกเอกสาร');
         return;
       }
-      if (!confirm(`ยืนยันยกเลิก ${doc.docNo} และดึงสต็อกคืนคลังอัตโนมัติ?`)) return;
       doc.status = 'void';
       const existingNote = (doc.note || '').trim();
       doc.note = existingNote ? `${existingNote} | ยกเลิก (Void): ${reason}` : `ยกเลิก (Void): ${reason}`;
-      doc.items.forEach(it => {
-        if (it.deliveredQty > 0) {
-          const prod = db.products.find(p => p.id === it.productId);
-          if (prod) {
-            prod.stock += it.deliveredQty;
-            db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'VOID_RETURN', qty: it.deliveredQty, ref: doc.docNo, note: `คืนสต็อกจากการ Void: ${reason}` });
+      if (doc.type !== 'QT') {
+        doc.items.forEach(it => {
+          const returnQty = Number(it.qty || 0);
+          if (returnQty > 0) {
+            const prod = db.products.find(p => p.id === it.productId);
+            if (prod) {
+              prod.stock += returnQty;
+              db.stockMovements.push({ id: db.stockMovements.length+1, date: todayStr(), sku: prod.sku, productName: prod.name, type: 'VOID_RETURN', qty: returnQty, ref: doc.docNo, note: `คืนสต็อกจากการ Void: ${reason}` });
+            }
           }
-        }
-      });
-      saveDB(db); showToast(`ยกเลิก ${doc.docNo} และคืนสต็อกแล้ว`); renderDocuments();
+        });
+      }
+      saveDB(db);
+      closeModal('modal-void-doc');
+      showToast(`ยกเลิก ${doc.docNo} และคืนสต็อกแล้ว`);
+      renderDocuments();
+    });
+
+    function getSignatureColumns(docType) {
+      const storeLabel = `ในนาม ${db.store.name || ''}`;
+      const map = {
+        QT: [
+          { title: 'ผู้อนุมัติสั่งซื้อ / ลูกค้า', sub: 'วันที่ ____/____/______' },
+          { title: 'ผู้เสนอราคา / ฝ่ายขาย', sub: 'วันที่ ____/____/______' },
+          { title: 'ผู้มีอำนาจลงนาม', sub: storeLabel }
+        ],
+        INV: [
+          { title: 'ผู้รับใบแจ้งหนี้ / ลูกค้า', sub: 'วันที่ ____/____/______' },
+          { title: 'ผู้จัดทำ / ฝ่ายขาย', sub: 'วันที่ ____/____/______' },
+          { title: 'ผู้มีอำนาจลงนาม', sub: storeLabel }
+        ],
+        BN: [
+          { title: 'ผู้รับวางบิล / ลูกค้า', sub: 'วันที่นัดชำระ ____/____/______' },
+          { title: 'ผู้วางบิล / ฝ่ายการเงิน', sub: 'วันที่ ____/____/______' },
+          { title: 'ผู้มีอำนาจลงนาม', sub: storeLabel }
+        ],
+        DO: [
+          { title: 'ผู้รับสินค้า / ผู้สั่งซื้อ', sub: 'วันที่ ____/____/______' },
+          { title: 'ผู้ส่งสินค้า / ฝ่ายคลัง', sub: 'วันที่ ____/____/______' },
+          { title: 'ผู้มีอำนาจลงนาม', sub: storeLabel }
+        ],
+        REC: [
+          { title: 'ผู้ชำระเงิน / ลูกค้า', sub: 'วันที่ ____/____/______' },
+          { title: 'ผู้รับเงิน / ฝ่ายการเงิน', sub: 'วันที่ ____/____/______' },
+          { title: 'ผู้มีอำนาจลงนาม', sub: storeLabel }
+        ]
+      };
+      return map[docType] || map.QT;
     }
 
     function openPrintPreview(docId) {
       const doc = db.documents.find(d => d.id === docId); if (!doc) return;
       const cust = db.customers.find(c => c.id === doc.customerId) || {};
+      const sigCols = getSignatureColumns(doc.type);
       document.getElementById('print-paper-content').innerHTML = `
         <div class="print-header">
-          <div><h2 style="color:var(--primary)">${db.store.name}</h2><div style="font-size:12.5px;color:#4B5563">${db.store.address}<br>โทร: ${db.store.phone} | เลขผู้เสียภาษี: ${db.store.taxId}</div></div>
-          <div style="text-align:right"><div style="font-size:20px;font-weight:700;color:var(--primary)">${docTypeLabel(doc.type)}</div><div style="font-size:13px">เลขที่: <strong>${doc.docNo}</strong><br>วันที่: ${doc.date}</div></div>
+          <div><h2 style="color:var(--primary)">${escHtml(db.store.name)}</h2><div style="font-size:12.5px;color:#4B5563">${escHtml(db.store.address)}<br>โทร: ${escHtml(db.store.phone)} | เลขผู้เสียภาษี: ${escHtml(db.store.taxId)}</div></div>
+          <div style="text-align:right"><div style="font-size:20px;font-weight:700;color:var(--primary)">${escHtml(docTypeLabel(doc.type))}</div><div style="font-size:13px">เลขที่: <strong>${escHtml(doc.docNo)}</strong><br>วันที่: ${escHtml(doc.date)}</div></div>
         </div>
         <div style="background:#F8FAFC;padding:12px 14px;border-radius:8px;margin-bottom:16px;font-size:13px">
-          <strong>ลูกค้า:</strong> ${cust.name||'-'} (${cust.code||'-'})<br><strong>ที่อยู่:</strong> ${cust.address||'-'}<br><strong>เลขผู้เสียภาษี:</strong> ${cust.taxId||'-'} | <strong>โทร:</strong> ${cust.phone||'-'}
+          <strong>ลูกค้า:</strong> ${escHtml(cust.name||'-')} (${escHtml(cust.code||'-')})<br><strong>ที่อยู่:</strong> ${escHtml(cust.address||'-')}<br><strong>เลขผู้เสียภาษี:</strong> ${escHtml(cust.taxId||'-')} | <strong>โทร:</strong> ${escHtml(cust.phone||'-')}
         </div>
         <table style="margin-bottom:16px">
           <thead><tr><th>รหัส</th><th>รายการสินค้า</th><th class="num-col">สั่งซื้อ</th><th class="num-col">จัดส่งแล้ว</th><th class="num-col">ราคา/แพ็ค</th><th class="num-col">จำนวนเงิน</th></tr></thead>
-          <tbody>${doc.items.map(it => `<tr><td>${it.sku}</td><td>${it.name}</td><td class="num-col">${it.qty} แพ็ค</td><td class="num-col">${it.deliveredQty} แพ็ค</td><td class="num-col">${formatMoney(it.price)}</td><td class="num-col"><strong>${formatMoney(it.qty*it.price)}</strong></td></tr>`).join('')}</tbody>
+          <tbody>${doc.items.map(it => `<tr><td>${escHtml(it.sku)}</td><td>${escHtml(it.name)}</td><td class="num-col">${it.qty} แพ็ค</td><td class="num-col">${it.deliveredQty} แพ็ค</td><td class="num-col">${formatMoney(it.price)}</td><td class="num-col"><strong>${formatMoney(it.qty*it.price)}</strong></td></tr>`).join('')}</tbody>
         </table>
         <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px">
-          <div style="font-size:12.5px;color:#4B5563"><strong>งวดชำระ:</strong> ${doc.installments} งวด<br><strong>หมายเหตุ:</strong> ${doc.note||'-'}</div>
+          <div style="font-size:12.5px;color:#4B5563"><strong>งวดชำระ:</strong> ${doc.installments} งวด<br><strong>หมายเหตุ:</strong> ${escHtml(doc.note||'-')}</div>
           <div style="text-align:right;font-size:13.5px;line-height:1.9">
             มูลค่าก่อนภาษี: <strong>${formatMoney(doc.subtotal)}</strong><br>
             ภาษี (${vatTypeLabel(doc.vatType)}): <strong>${formatMoney(doc.vatAmount)}</strong><br>
             <div style="font-size:18px;color:var(--primary);border-top:2px solid var(--primary);padding-top:6px;margin-top:4px">ยอดสุทธิ: <strong>${formatMoney(doc.grandTotal)}</strong></div>
           </div>
         </div>
+        <div class="print-signature-grid">
+          ${sigCols.map(col => `
+            <div class="print-sig-col">
+              <div class="print-sig-line"></div>
+              <div class="print-sig-title">${escHtml(col.title)}</div>
+              <div class="print-sig-sub">${escHtml(col.sub)}</div>
+            </div>
+          `).join('')}
+        </div>
       `;
       document.getElementById('modal-print-doc').classList.add('open');
     }
 
-    document.getElementById('btn-new-doc').addEventListener('click', () => openNewDocModal('QT'));
-    document.getElementById('btn-new-bn').addEventListener('click', () => openNewDocModal('BN'));
-    document.getElementById('doc-type-filter').addEventListener('change', renderDocuments);
+    document.querySelectorAll('#doc-type-tabs .doc-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isDeliveryOnly) {
+          activeDocTypeFilter = 'DO';
+        } else {
+          activeDocTypeFilter = btn.getAttribute('data-type') || '';
+        }
+        renderDocuments();
+      });
+    });
+
+    document.querySelectorAll('#doc-quick-create [data-new-type]').forEach(btn => {
+      btn.addEventListener('click', () => openNewDocModal(btn.getAttribute('data-new-type')));
+    });
+
+    document.getElementById('doc-month-filter').addEventListener('change', renderDocuments);
     document.getElementById('doc-search').addEventListener('input', renderDocuments);
+
+    document.getElementById('btn-export-docs').addEventListener('click', () => {
+      const docs = getFilteredDocuments();
+      const statusTextMap = { completed: 'เสร็จสมบูรณ์', pending: 'รอดำเนินการ', draft: 'ใบเสนอราคา', void: 'ยกเลิก (Void)' };
+      exportToCSV('documents-report.csv',
+        ['เลขที่เอกสาร', 'วันที่', 'ประเภท', 'อ้างอิงที่มา', 'ลูกค้า', 'VAT', 'งวดชำระ', 'ยอดสุทธิ(บาท)', 'สถานะ', 'การจัดส่ง', 'หมายเหตุ'],
+        docs.map(d => {
+          const cust = db.customers.find(c => c.id === d.customerId);
+          return [
+            d.docNo, d.date, docTypeLabel(d.type), extractRefDocNo(d.note) || 'เอกสารตั้งต้น',
+            cust ? cust.name : '-', vatTypeLabel(d.vatType), d.installments,
+            Number(d.grandTotal || 0).toFixed(2), statusTextMap[d.status] || d.status,
+            d.deliveryStatus === 'partial' ? 'ส่งบางส่วน' : d.deliveryStatus === 'delivered' ? 'ส่งครบ' : '-',
+            d.note || ''
+          ];
+        })
+      );
+      showToast('ส่งออกไฟล์ CSV รายการเอกสารเรียบร้อย');
+    });
+
     renderDocuments();
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get('action') === 'new' && canEditDoc) {
+    if (params.get('action') === 'new') {
       const reqType = (params.get('type') || 'QT').toUpperCase();
-      if ((reqType === 'BN' || reqType === 'REC') && !canBilling) {
-        showToast('บทบาทปัจจุบันไม่มีสิทธิ์ออกใบวางบิลหรือใบเสร็จรับเงิน');
+      if (!canDocCreate) {
+        showToast('บทบาทปัจจุบันไม่มีสิทธิ์สร้างเอกสารต้นน้ำ (QT / INV)');
+        window.history.replaceState({}, document.title, 'documents.html');
+      } else if (!UPSTREAM_TYPES.includes(reqType)) {
+        showToast('ไม่สามารถสร้างเอกสารปลายน้ำข้ามขั้นได้ กรุณาส่งต่อจากเอกสารขั้นก่อนหน้า');
         window.history.replaceState({}, document.title, 'documents.html');
       } else {
         openNewDocModal(reqType, params.get('customerId'));
       }
     } else if (params.get('open')) openPrintPreview(Number(params.get('open')));
+
     window.closeModal = closeModal;
     window.openPrintPreview = openPrintPreview;
     window.convertDoc = convertDoc;

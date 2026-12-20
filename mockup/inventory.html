@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>คลังสินค้า (แพ็ค) | Mangkang Flow</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -27,7 +27,7 @@
               <select class="form-control" id="inv-cat-filter"></select>
             </div>
             <div class="toolbar-group">
-              <a href="analytics.html?tab=stock-card" class="btn btn-secondary">ดูรายงาน Stock Card (5 คอลัมน์)</a>
+              <button class="btn btn-secondary" id="btn-open-categories">จัดการหมวดหมู่</button>
               <button class="btn btn-soft" id="btn-open-restock">+ รับสินค้าเข้าคลัง</button>
               <button class="btn btn-primary" id="btn-open-add-product">+ เพิ่มสินค้าใหม่ (Auto SKU)</button>
             </div>
@@ -73,11 +73,17 @@
         <input type="hidden" id="prod-id">
         <div class="form-grid">
           <div class="form-group"><label>รหัสสินค้า (Auto SKU)</label><input type="text" class="form-control" id="prod-sku" readonly style="background:#F4F7FC"></div>
-          <div class="form-group"><label>หมวดหมู่สินค้า</label><select class="form-control" id="prod-cat" required></select></div>
+          <div class="form-group">
+            <label>หมวดหมู่สินค้า</label>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select class="form-control" id="prod-cat" required style="flex:1;min-width:0"></select>
+              <button type="button" class="btn btn-soft btn-sm" id="btn-modal-add-category" style="white-space:nowrap;flex-shrink:0">+ เพิ่มหมวด</button>
+            </div>
+          </div>
           <div class="form-group full"><label>ชื่อสินค้า</label><input type="text" class="form-control" id="prod-name" required></div>
           <div class="form-group"><label>หน่วยนับ</label><input type="text" class="form-control" value="แพ็ค" readonly style="background:#F4F7FC"></div>
           <div class="form-group"><label>ราคาขายส่ง/แพ็ค (บาท)</label><input type="number" class="form-control" id="prod-price" min="1" required></div>
-          <div class="form-group"><label>จำนวนสต็อกเริ่มต้น (แพ็ค)</label><input type="number" class="form-control" id="prod-stock" min="0" required></div>
+          <div class="form-group"><label>จำนวนสต็อกเริ่มต้น (แพ็ค)</label><input type="number" class="form-control" id="prod-stock" required></div>
           <div class="form-group"><label>จุดแจ้งเตือนใกล้หมด (แพ็ค)</label><input type="number" class="form-control" id="prod-min" min="1" value="20" required></div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('modal-product')">ยกเลิก</button><button type="submit" class="btn btn-primary">บันทึกสินค้า</button></div>
@@ -101,30 +107,106 @@
     </div>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/layout.js"></script>
+  <!-- Modal จัดการหมวดหมู่สินค้า -->
+  <div class="modal-backdrop" id="modal-categories">
+    <div class="modal-box">
+      <div class="modal-header"><h3>จัดการหมวดหมู่สินค้า</h3><button class="modal-close" onclick="closeModal('modal-categories')">×</button></div>
+      <form id="form-add-category" style="display:flex;gap:8px;margin-bottom:16px">
+        <input type="text" class="form-control" id="new-cat-name" placeholder="กรอกชื่อหมวดหมู่สินค้าใหม่..." style="flex:1">
+        <button type="submit" class="btn btn-primary" style="white-space:nowrap">+ เพิ่ม</button>
+      </form>
+      <div id="categories-list" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto"></div>
+      <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeModal('modal-categories')">ปิด</button></div>
+    </div>
+  </div>
+
+  <script src="js/data.js?v=4"></script>
+  <script src="js/layout.js?v=4"></script>
   <script>
     if (initLayout('inventory', 'คลังสินค้า (หน่วยแพ็ค)', 'จัดการสินค้า Auto SKU, รับเข้าสต็อก, แจ้งเตือนใกล้หมด และดูสต็อกย้อนหลัง')) {
     let db = loadDB();
     const canEdit = hasPermission(db, 'inventory_edit');
-    if (!hasPermission(db, 'analytics')) {
-      const scLink = document.querySelector('a[href="analytics.html?tab=stock-card"]');
-      if (scLink) {
-        scLink.setAttribute('href', '#');
-        scLink.setAttribute('aria-disabled', 'true');
-        scLink.setAttribute('title', 'บทบาทปัจจุบันไม่มีสิทธิ์เข้าถึง');
-        scLink.addEventListener('click', (e) => {
-          e.preventDefault();
-          showToast('บทบาทปัจจุบันไม่มีสิทธิ์เข้าถึงหน้านี้');
-        });
-      }
-    }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    let lastAddedCategory = '';
+
+    function escapeOption(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function syncCategoryDropdowns(selectedProdCat, selectedFilterCat) {
+      const catFilter = document.getElementById('inv-cat-filter');
+      const prodCat = document.getElementById('prod-cat');
+      const filterVal = selectedFilterCat !== undefined ? selectedFilterCat : catFilter.value;
+      const prodVal = selectedProdCat !== undefined ? selectedProdCat : prodCat.value;
+      catFilter.innerHTML = `<option value="">ทุกหมวดหมู่</option>` + db.categories.map(c => `<option value="${escapeOption(c)}">${escapeOption(c)}</option>`).join('');
+      catFilter.value = db.categories.includes(filterVal) ? filterVal : '';
+      prodCat.innerHTML = db.categories.map(c => `<option value="${escapeOption(c)}">${escapeOption(c)}</option>`).join('');
+      if (prodVal && db.categories.includes(prodVal)) prodCat.value = prodVal;
+    }
+
+    function renderCategoriesModal() {
+      const listEl = document.getElementById('categories-list');
+      listEl.innerHTML = db.categories.length === 0
+        ? `<div style="padding:12px;text-align:center;color:var(--text-muted)">ยังไม่มีหมวดหมู่สินค้า</div>`
+        : db.categories.map((cat, idx) => {
+            const count = db.products.filter(p => p.category === cat).length;
+            const disableDel = count > 0 || !canEdit;
+            const delTitle = count > 0 ? 'มีสินค้าอยู่ในหมวดหมู่นี้ ไม่สามารถลบได้' : 'ลบหมวดหมู่';
+            return `
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--bg-shell);border-radius:10px">
+                <div><strong>${escapeOption(cat)}</strong> <span style="font-size:12.5px;color:var(--text-muted)">(${count} รายการ)</span></div>
+                <button type="button" class="btn btn-danger-soft btn-sm" ${disableDel ? 'disabled' : ''} title="${delTitle}" onclick="deleteCategory(${idx})">ลบ</button>
+              </div>
+            `;
+          }).join('');
+    }
+
+    function openCategoriesModal() {
+      if (!canEdit) {
+        showToast('บทบาทปัจจุบันไม่มีสิทธิ์จัดการหมวดหมู่สินค้า');
+        return;
+      }
+      const input = document.getElementById('new-cat-name');
+      input.value = '';
+      renderCategoriesModal();
+      document.getElementById('modal-categories').classList.add('open');
+      if (typeof input.focus === 'function') input.focus();
+    }
+
+    function deleteCategory(idx) {
+      if (!canEdit) {
+        showToast('บทบาทปัจจุบันไม่มีสิทธิ์ลบหมวดหมู่สินค้า');
+        return;
+      }
+      const name = db.categories[idx];
+      if (!name) return;
+      const inUseCount = db.products.filter(p => p.category === name).length;
+      if (inUseCount > 0) {
+        showToast('ไม่สามารถลบหมวดหมู่ที่มีสินค้าใช้งานอยู่ได้');
+        return;
+      }
+      db.categories.splice(idx, 1);
+      if (typeof loadCustomCategories === 'function' && typeof saveCustomCategories === 'function') {
+        saveCustomCategories(loadCustomCategories().filter(c => c !== name));
+      }
+      if (typeof isServerMode !== 'function' || !isServerMode()) {
+        saveDB(db);
+      }
+      if (lastAddedCategory === name) lastAddedCategory = '';
+      syncCategoryDropdowns();
+      renderCategoriesModal();
+      renderTable();
+      showToast(`ลบหมวดหมู่ "${name}" เรียบร้อย`);
+    }
 
     function renderInventory() {
       db = loadDB();
       const totalPacks = db.products.reduce((s, p) => s + p.stock, 0);
-      const totalValue = db.products.reduce((s, p) => s + (p.stock * p.price), 0);
+      const totalValue = db.products.reduce((s, p) => s + (p.stock > 0 ? p.stock * p.price : 0), 0);
       const lowItems = db.products.filter(p => p.stock <= p.minStock);
 
       document.getElementById('inv-kpis').innerHTML = `
@@ -134,14 +216,12 @@
         <div class="kpi-card"><div class="kpi-top"><span>สินค้าใกล้หมด</span></div><div class="kpi-value" style="color:${lowItems.length ? 'var(--danger-text)' : 'var(--success-text)'}">${lowItems.length} รายการ</div><div class="kpi-trend trend-down">ต่ำกว่าขั้นต่ำ</div></div>
       `;
 
-      const catFilter = document.getElementById('inv-cat-filter');
-      const prevCat = catFilter.value;
-      catFilter.innerHTML = `<option value="">ทุกหมวดหมู่</option>` + db.categories.map(c => `<option value="${c}">${c}</option>`).join('');
-      catFilter.value = prevCat;
-      document.getElementById('prod-cat').innerHTML = db.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      syncCategoryDropdowns();
       document.getElementById('restock-prod').innerHTML = db.products.map(p => `<option value="${p.id}">${p.sku} - ${p.name} (คงเหลือ ${p.stock} แพ็ค)</option>`).join('');
 
       if (!canEdit) {
+        document.getElementById('btn-open-categories').disabled = true;
+        document.getElementById('btn-modal-add-category').disabled = true;
         document.getElementById('btn-open-restock').disabled = true;
         document.getElementById('btn-open-add-product').disabled = true;
       }
@@ -153,14 +233,17 @@
       const cat = document.getElementById('inv-cat-filter').value;
       const list = db.products.filter(p => (!cat || p.category === cat) && (p.sku.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)));
       document.getElementById('inv-table-body').innerHTML = list.map(p => {
-        const isLow = p.stock <= p.minStock;
+        const st = getStockStatusInfo(p.stock, p.minStock);
+        const stockHtml = st.isDangerNum
+          ? `<strong style="color:var(--danger-text)">${formatNumber(p.stock)} แพ็ค</strong>`
+          : `<strong>${formatNumber(p.stock)}</strong> แพ็ค`;
         return `
           <tr>
             <td><strong>${p.sku}</strong></td><td>${p.name}</td>
             <td><span class="status-pill pill-info">${p.category}</span></td>
             <td class="num-col">${formatMoney(p.price)}</td>
-            <td class="num-col"><strong>${formatNumber(p.stock)}</strong> แพ็ค</td>
-            <td><span class="status-pill ${isLow ? 'pill-danger' : 'pill-success'}">${isLow ? 'ใกล้หมด' : 'พร้อมขาย'}</span></td>
+            <td class="num-col">${stockHtml}</td>
+            <td><span class="status-pill ${st.pillClass}">${st.label}</span></td>
             <td><button class="btn btn-secondary btn-sm" ${canEdit ? '' : 'disabled'} onclick="openEditProduct(${p.id})">แก้ไข</button></td>
           </tr>
         `;
@@ -171,9 +254,12 @@
       const picker = document.getElementById('history-date-picker');
       if (!picker.value) picker.value = '2026-12-03';
       const targetDate = picker.value;
-      document.getElementById('history-table-body').innerHTML = db.products.map(p => `
-        <tr><td><strong>${p.sku}</strong></td><td>${p.name}</td><td>${p.category}</td><td class="num-col">${p.stock} แพ็ค</td><td class="num-col"><strong style="color:var(--primary)">${getStockAtDate(db, p, targetDate)} แพ็ค</strong></td></tr>
-      `).join('');
+      document.getElementById('history-table-body').innerHTML = db.products.map(p => {
+        const histStock = getStockAtDate(db, p, targetDate);
+        const curHtml = p.stock <= 0 ? `<strong style="color:var(--danger-text)">${formatNumber(p.stock)} แพ็ค</strong>` : `${formatNumber(p.stock)} แพ็ค`;
+        const histColor = histStock <= 0 ? 'var(--danger-text)' : 'var(--primary)';
+        return `<tr><td><strong>${p.sku}</strong></td><td>${p.name}</td><td>${p.category}</td><td class="num-col">${curHtml}</td><td class="num-col"><strong style="color:${histColor}">${formatNumber(histStock)} แพ็ค</strong></td></tr>`;
+      }).join('');
     }
 
     function renderMovementTable() {
@@ -197,9 +283,45 @@
       document.getElementById('modal-product').classList.add('open');
     }
 
+    document.getElementById('btn-open-categories').addEventListener('click', openCategoriesModal);
+    document.getElementById('btn-modal-add-category').addEventListener('click', openCategoriesModal);
+    document.getElementById('form-add-category').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!canEdit) {
+        showToast('บทบาทปัจจุบันไม่มีสิทธิ์เพิ่มหมวดหมู่สินค้า');
+        return;
+      }
+      const input = document.getElementById('new-cat-name');
+      const name = input.value.trim();
+      if (!name) {
+        showToast('กรุณาระบุชื่อหมวดหมู่สินค้า');
+        return;
+      }
+      const isDuplicate = db.categories.some(c => String(c || '').trim().toLowerCase() === name.toLowerCase());
+      if (isDuplicate) {
+        showToast(`มีหมวดหมู่ "${name}" อยู่ในระบบแล้ว`);
+        return;
+      }
+      db.categories.push(name);
+      if (typeof addCustomCategory === 'function') {
+        addCustomCategory(name);
+      }
+      if (typeof isServerMode !== 'function' || !isServerMode()) {
+        saveDB(db);
+      }
+      lastAddedCategory = name;
+      input.value = '';
+      syncCategoryDropdowns(name);
+      document.getElementById('prod-cat').value = name;
+      renderCategoriesModal();
+      showToast(`เพิ่มหมวดหมู่ "${name}" เรียบร้อย`);
+    });
     document.getElementById('btn-open-add-product').addEventListener('click', () => {
       document.getElementById('modal-product-title').textContent = 'เพิ่มสินค้าใหม่ (Auto SKU)';
       document.getElementById('form-product').reset();
+      if (lastAddedCategory && db.categories.includes(lastAddedCategory)) {
+        document.getElementById('prod-cat').value = lastAddedCategory;
+      }
       document.getElementById('prod-id').value = '';
       document.getElementById('prod-sku').value = generateNextSKU(db);
       document.getElementById('modal-product').classList.add('open');
@@ -271,6 +393,7 @@
     if (params.get('action') === 'restock' && canEdit) document.getElementById('modal-restock').classList.add('open');
     window.closeModal = closeModal;
     window.openEditProduct = openEditProduct;
+    window.deleteCategory = deleteCategory;
     }
   </script>
 </body>

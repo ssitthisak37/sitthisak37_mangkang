@@ -67,6 +67,13 @@ try {
             ];
         }, $productRows);
 
+        foreach ($products as $prod) {
+            $cat = trim((string)($prod['category'] ?? ''));
+            if ($cat !== '' && !in_array($cat, $categories, true)) {
+                $categories[] = $cat;
+            }
+        }
+
         $customerRows = $pdo->query('SELECT id, code, name, tax_id, phone, address FROM customers ORDER BY id ASC')->fetchAll();
         $customers = array_map(static function (array $r): array {
             return [

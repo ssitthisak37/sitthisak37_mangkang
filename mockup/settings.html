@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ตั้งค่า & บทบาทผู้ใช้งาน (5 สิทธิ์) | Mangkang Flow</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -46,13 +46,15 @@
                 </thead>
                 <tbody>
                   <tr><td>ภาพรวม Dashboard</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-                  <tr><td>เพิ่มสินค้า / รับเข้าสต็อก</td><td>✓</td><td>ดูเท่านั้น</td><td>✕</td><td>✓</td><td>✕</td></tr>
-                  <tr><td>ใบเสนอราคา / ใบแจ้งหนี้</td><td>✓</td><td>✓</td><td>✓</td><td>✕</td><td>✕</td></tr>
-                  <tr><td>ใบวางบิล (BN) / ใบเสร็จ (REC)</td><td>✓</td><td>ดูเท่านั้น</td><td>✓</td><td>✕</td><td>✕</td></tr>
-                  <tr><td>ยกเลิกเอกสาร (Void คืนสต็อก)</td><td>✓</td><td>✕</td><td>✕</td><td>✕</td><td>✕</td></tr>
-                  <tr><td>รายงาน 3 รูปแบบ / Stock Card</td><td>✓</td><td>✕</td><td>✓</td><td>✓</td><td>✕</td></tr>
-                  <tr><td>ส่งแบ่งรอบ & เคลมชำรุด</td><td>✓</td><td>✕</td><td>✕</td><td>✓</td><td>✓</td></tr>
-                  <tr><td>ตั้งค่าร้าน & กำหนดสิทธิ์ผู้ใช้</td><td>✓</td><td>✕</td><td>✕</td><td>✕</td><td>✕</td></tr>
+                  <tr><td>คลังสินค้า / หมวดหมู่ / รับเข้าสต็อก</td><td>✓</td><td>ดูเท่านั้น</td><td>ดูเท่านั้น</td><td>✓</td><td>✕</td></tr>
+                  <tr><td>ฐานข้อมูลลูกค้าขายส่ง</td><td>✓</td><td>✓</td><td>✓</td><td>ดูเท่านั้น</td><td>ดูเท่านั้น</td></tr>
+                  <tr><td>สร้าง &amp; ส่งต่อเอกสารต้นน้ำ (QT → INV)</td><td>✓</td><td>✓</td><td>ดูเท่านั้น</td><td>ดูเท่านั้น</td><td>ดูเท่านั้น</td></tr>
+                  <tr><td>เอกสารการเงิน (INV → BN / DO → REC)</td><td>✓</td><td>ดูเท่านั้น</td><td>✓</td><td>ดูเท่านั้น</td><td>ดูเท่านั้น</td></tr>
+                  <tr><td>ใบส่งสินค้า (BN → DO)</td><td>✓</td><td>ดูเท่านั้น</td><td>ดูเท่านั้น</td><td>✓</td><td>เฉพาะ DO (ดู/พิมพ์ PDF)</td></tr>
+                  <tr><td>ยกเลิกเอกสาร (Void คืนสต็อก)</td><td>✓</td><td>เฉพาะ QT</td><td>✕</td><td>✕</td><td>✕</td></tr>
+                  <tr><td>ส่งแบ่งรอบ &amp; เคลมสินค้า</td><td>✓</td><td>ดูเท่านั้น</td><td>ดูเท่านั้น</td><td>✓</td><td>✓</td></tr>
+                  <tr><td>รายงาน &amp; สรุปยอด (4 แท็บ)</td><td>✓ (ครบ 4 แท็บ)</td><td>ดูเท่านั้น (ซ่อนกำไร/Export)</td><td>✓ (ครบ 4 แท็บ)</td><td>✓ (แท็บสต็อก 2–3)</td><td>✕</td></tr>
+                  <tr><td>ตั้งค่าร้าน &amp; กำหนดสิทธิ์ผู้ใช้</td><td>✓</td><td>✕</td><td>✕</td><td>✕</td><td>✕</td></tr>
                 </tbody>
               </table>
             </div>
@@ -95,8 +97,8 @@
     </div>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/layout.js"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/layout.js?v=4"></script>
   <script>
     if (initLayout('settings', 'ตั้งค่า & จัดการบทบาท (5 สิทธิ์)', 'ล็อกโครงสร้าง 5 บทบาท ไม่อนุญาตให้เพิ่ม Role เอง • กำหนด 1 คนต่อ 1 บทบาท')) {
     let db = loadDB();

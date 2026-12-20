@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard | Mangkang Flow — Charoensup Wealth Manager</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -75,9 +75,9 @@
           <!-- ปุ่มลัด 4 เมนูหลัก -->
           <section class="card" style="padding:16px">
             <div class="quick-actions">
-              <a href="documents.html?action=new&type=BN" class="qa-btn">
+              <a href="documents.html?action=new&type=QT" class="qa-btn">
                 <span class="qa-icon qa-blue"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
-                <span>ออกใบวางบิล</span>
+                <span>ออกใบเสนอราคา</span>
               </a>
               <a href="inventory.html?action=restock" class="qa-btn">
                 <span class="qa-icon qa-green"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
@@ -106,8 +106,8 @@
     </main>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/layout.js"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/layout.js?v=4"></script>
   <script>
     if (initLayout('dashboard', 'Dashboard', 'ภาพรวมคลังสินค้า ใบวางบิล และรายงาน 3 รูปแบบ — เจริญทรัพย์ มั่งคั่ง (ภูเก็ต)')) {
     const db = loadDB();
@@ -130,7 +130,7 @@
     const mainContent = document.querySelector('.main-content');
     if (mainContent) {
       mainContent.querySelectorAll('a[href="documents.html"]').forEach(el => guardLink(el, canDocs));
-      mainContent.querySelectorAll('a[href="documents.html?action=new&type=BN"]').forEach(el => guardLink(el, canDocs && canBilling));
+      mainContent.querySelectorAll('a[href="documents.html?action=new&type=QT"]').forEach(el => guardLink(el, canDocs && hasPermission(db, 'doc_create')));
       mainContent.querySelectorAll('a[href="inventory.html?action=restock"]').forEach(el => guardLink(el, canRestock));
       mainContent.querySelectorAll('a[href="analytics.html?tab=stock-card"], a[href="analytics.html?tab=low-stock"]').forEach(el => guardLink(el, canAnalytics));
     }
@@ -169,21 +169,24 @@
 
       document.getElementById('low-stock-dash-body').innerHTML = lowItems.length === 0
         ? `<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">สต็อกสินค้าทุกรายการอยู่ในเกณฑ์ปกติ</td></tr>`
-        : lowItems.map(p => `
+        : lowItems.map(p => {
+          const st = getStockStatusInfo(p.stock, p.minStock);
+          return `
           <tr>
             <td><strong>${p.sku}</strong></td>
             <td>${p.name}</td>
             <td class="num-col"><strong style="color:var(--danger-text)">${formatNumber(p.stock)} แพ็ค</strong></td>
             <td class="num-col">${formatNumber(p.minStock)} แพ็ค</td>
-            <td><span class="status-pill pill-danger">ใกล้หมด (ขาด ${p.minStock - p.stock} แพ็ค)</span></td>
+            <td><span class="status-pill ${st.pillClass}">${st.label}</span></td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
 
       const colors = ['#2341A0', '#7B78F2', '#F392E1', '#5EC4F3'];
       const catTotals = db.categories.map((cat, idx) => ({
         name: cat,
         packs: db.products.filter(p => p.category === cat).reduce((s, p) => s + p.stock, 0),
-        val: db.products.filter(p => p.category === cat).reduce((s, p) => s + (p.stock * p.price), 0),
+        val: db.products.filter(p => p.category === cat).reduce((s, p) => s + (p.stock > 0 ? p.stock * p.price : 0), 0),
         color: colors[idx % colors.length]
       }));
       const grandInvVal = catTotals.reduce((s, c) => s + c.val, 0);

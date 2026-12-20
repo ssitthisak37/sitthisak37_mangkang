@@ -13,35 +13,35 @@ const ROLES = Object.freeze({
     name: 'สิทธิศักดิ์',
     label: 'ผู้บริหาร (Admin / ดูแลงาน)',
     desc: 'ดูแลภาพรวมทั้งหมด, กำหนดบทบาทผู้ใช้ (1 คน : 1 บทบาท), Void คืนสต็อก และตั้งค่าระบบ',
-    permissions: ['dashboard', 'inventory', 'inventory_edit', 'documents', 'documents_edit', 'billing', 'void', 'customers', 'analytics', 'claims', 'settings']
+    permissions: ['dashboard', 'inventory', 'inventory_edit', 'documents', 'doc_create', 'billing', 'doc_dispatch', 'void', 'customers', 'customers_edit', 'analytics', 'analytics_sales', 'analytics_export', 'analytics_profit', 'claims', 'claims_edit', 'settings']
   },
   sales: {
     id: 'sales',
     name: 'สมชาย (พนักงานขาย)',
     label: 'พนักงานขาย (เซล / Sales)',
-    desc: 'ออกใบเสนอราคา/ใบแจ้งหนี้, จัดการลูกค้าขายส่ง และตรวจสอบสต็อกคงเหลือ',
-    permissions: ['dashboard', 'inventory', 'documents', 'documents_edit', 'customers']
+    desc: 'สร้างและส่งต่อเอกสารต้นน้ำ (QT → INV), ยกเลิกเฉพาะ QT, จัดการลูกค้า และดูคลัง/เคลม/รายงานแบบอ่านอย่างเดียว',
+    permissions: ['dashboard', 'inventory', 'documents', 'doc_create', 'void_qt', 'customers', 'customers_edit', 'analytics', 'analytics_sales', 'claims']
   },
   finance: {
     id: 'finance',
     name: 'สุดารัตน์ (การเงิน)',
     label: 'เจ้าหน้าที่การเงิน (การจ่ายเงิน/วางบิล)',
-    desc: 'ออกใบวางบิล (BN), ใบเสร็จรับเงิน (REC), คุม VAT/งวดชำระ และดูรายงานยอดขาย',
-    permissions: ['dashboard', 'documents', 'documents_edit', 'billing', 'customers', 'analytics']
+    desc: 'แปลงเอกสารการเงิน (INV → BN, DO → REC), จัดการลูกค้า, ดู/ส่งออกรายงานครบ 4 แท็บ และดูคลัง/เคลมแบบอ่านอย่างเดียว',
+    permissions: ['dashboard', 'inventory', 'documents', 'billing', 'customers', 'customers_edit', 'analytics', 'analytics_sales', 'analytics_export', 'analytics_profit', 'claims']
   },
   warehouse: {
     id: 'warehouse',
     name: 'กิตติพงษ์ (คลังสินค้า)',
     label: 'ฝ่ายคลังสินค้า (Warehouse)',
-    desc: 'เพิ่ม/แก้ไขสินค้าหน่วยแพ็ค, รับเข้าสต็อก และดูรายงาน Stock Card Movement 5 คอลัมน์',
-    permissions: ['dashboard', 'inventory', 'inventory_edit', 'analytics', 'claims']
+    desc: 'จัดการสินค้า/หมวดหมู่/รับเข้าสต็อก, ออกใบส่งสินค้า (BN → DO), ส่งแบ่งรอบ & เคลม และรายงานสต็อก (แท็บ 2–3)',
+    permissions: ['dashboard', 'inventory', 'inventory_edit', 'documents', 'doc_dispatch', 'customers', 'analytics', 'analytics_export', 'claims', 'claims_edit']
   },
   delivery: {
     id: 'delivery',
     name: 'วิชัย (พนักงานส่งของ)',
     label: 'พนักงานส่งของ (Delivery)',
-    desc: 'ตรวจสอบใบส่งสินค้า (DO), ยืนยันจัดส่งแบ่งรอบ (Partial Delivery) และบันทึกเคลมหน้างาน',
-    permissions: ['dashboard', 'documents', 'claims']
+    desc: 'ดูและพิมพ์ PDF เฉพาะใบส่งสินค้า (DO), ดูข้อมูลติดต่อลูกค้า และยืนยันส่งแบ่งรอบ & บันทึกเคลมหน้างาน',
+    permissions: ['dashboard', 'documents', 'customers', 'claims', 'claims_edit']
   }
 });
 
@@ -166,6 +166,7 @@ const DEFAULT_DB = {
 };
 
 const SESSION_KEY = 'mangkang_flow_session_v3';
+const CUSTOM_CATEGORIES_KEY = 'mangkang_flow_custom_categories_v3';
 function resolveApiBaseUrl() {
   if (typeof window !== 'undefined' && window.location && /\/frontend(\/|$)/.test(window.location.pathname)) {
     return '../backend/api/api.php';
@@ -229,17 +230,83 @@ function applySessionToDB(data) {
   return data;
 }
 
+function loadCustomCategories() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_CATEGORIES_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    const seen = new Set();
+    const result = [];
+    arr.forEach(item => {
+      const cat = String(item || '').trim();
+      if (cat && !seen.has(cat)) {
+        seen.add(cat);
+        result.push(cat);
+      }
+    });
+    return result;
+  } catch (err) {
+    return [];
+  }
+}
+
+function saveCustomCategories(categories) {
+  try {
+    const seen = new Set();
+    const clean = [];
+    (Array.isArray(categories) ? categories : []).forEach(item => {
+      const cat = String(item || '').trim();
+      if (cat && !seen.has(cat)) {
+        seen.add(cat);
+        clean.push(cat);
+      }
+    });
+    localStorage.setItem(CUSTOM_CATEGORIES_KEY, JSON.stringify(clean));
+  } catch (err) {
+    console.error('saveCustomCategories error:', err);
+  }
+}
+
+function addCustomCategory(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return false;
+  const list = loadCustomCategories();
+  if (!list.includes(clean)) {
+    list.push(clean);
+    saveCustomCategories(list);
+  }
+  return true;
+}
+
+function mergeCategoriesIntoDB(data) {
+  const seen = new Set();
+  const merged = [];
+  const pushUnique = (val) => {
+    const cat = String(val || '').trim();
+    if (cat && !seen.has(cat)) {
+      seen.add(cat);
+      merged.push(cat);
+    }
+  };
+  (Array.isArray(data.categories) ? data.categories : []).forEach(pushUnique);
+  (Array.isArray(data.products) ? data.products : []).forEach(p => pushUnique(p && p.category));
+  loadCustomCategories().forEach(pushUnique);
+  data.categories = merged;
+  return data;
+}
+
 function loadLocalFallbackDB() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       const clone = JSON.parse(JSON.stringify(DEFAULT_DB));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(clone));
-      return clone;
+      return mergeCategoriesIntoDB(clone);
     }
-    return JSON.parse(raw);
+    return mergeCategoriesIntoDB(JSON.parse(raw));
   } catch (err) {
-    return JSON.parse(JSON.stringify(DEFAULT_DB));
+    return mergeCategoriesIntoDB(JSON.parse(JSON.stringify(DEFAULT_DB)));
   }
 }
 
@@ -253,6 +320,7 @@ function loadDB() {
         const data = JSON.parse(xhr.responseText);
         if (data && typeof data === 'object' && !data.error) {
           __serverLoadFailed = false;
+          mergeCategoriesIntoDB(data);
           __lastServerDataJson = JSON.stringify(extractServerPayload(data));
           return applySessionToDB(data);
         }
@@ -387,6 +455,15 @@ function hasPermission(db, perm) {
   return role.permissions.includes(perm);
 }
 
+function getStockStatusInfo(stock, minStock) {
+  const s = Number(stock || 0);
+  const m = Number(minStock || 0);
+  if (s < 0) return { code: 'backorder', label: 'ติดค้าง', pillClass: 'pill-backorder', isDangerNum: true };
+  if (s === 0) return { code: 'out', label: 'หมด', pillClass: 'pill-danger', isDangerNum: true };
+  if (s <= m) return { code: 'low', label: 'ใกล้หมด', pillClass: 'pill-warning', isDangerNum: false };
+  return { code: 'ok', label: 'พร้อมขาย', pillClass: 'pill-success', isDangerNum: false };
+}
+
 function getStockAtDate(db, product, targetDate) {
   let stock = product.stock;
   db.stockMovements.forEach(m => {
@@ -394,7 +471,7 @@ function getStockAtDate(db, product, targetDate) {
       stock -= m.qty;
     }
   });
-  return Math.max(0, stock);
+  return stock;
 }
 
 function getStockCardMovementReport(db, yearMonth) {
@@ -413,7 +490,7 @@ function getStockCardMovementReport(db, yearMonth) {
       }
     });
 
-    const openingStock = Math.max(0, closingStock - totalIn + totalOut);
+    const openingStock = closingStock - totalIn + totalOut;
 
     return { sku: p.sku, name: p.name, openingStock, totalIn, totalOut, closingStock };
   });

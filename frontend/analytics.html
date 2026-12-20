@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>รายงานระบบ (3 รูปแบบ) | Mangkang Flow</title>
-  <link rel="stylesheet" href="css/style.css">
+  <title>รายงานและสรุปยอด (Reports) | Mangkang Flow</title>
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -13,196 +13,1047 @@
     <main class="main-content">
       <header class="topbar" id="app-topbar"></header>
 
-      <section class="card">
-        <div class="tabs" id="report-tabs">
-          <button class="tab-btn active" data-tab="monthly-sales">1. รายงานยอดขายประจำเดือน</button>
-          <button class="tab-btn" data-tab="low-stock">2. รายงานสต็อกปัจจุบัน & แจ้งเตือนใกล้หมด</button>
-          <button class="tab-btn" data-tab="stock-card">3. รายงาน Stock Card Movement (5 คอลัมน์)</button>
+      <!-- แท็บเมนูรายงาน 4 รูปแบบ -->
+      <div class="report-tabs" id="report-tabs" role="tablist">
+        <button type="button" class="report-tab-btn active" data-tab="monthly-sales" role="tab" aria-selected="true">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg>
+          <span>1. สรุปยอดขายประจำเดือน</span>
+        </button>
+        <button type="button" class="report-tab-btn" data-tab="low-stock" role="tab" aria-selected="false">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          <span>2. สต็อกปัจจุบัน + ใกล้หมด</span>
+        </button>
+        <button type="button" class="report-tab-btn" data-tab="stock-card" role="tab" aria-selected="false">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+          <span>3. สรุปยอดสต็อกประจำเดือน</span>
+        </button>
+        <button type="button" class="report-tab-btn" data-tab="yoy-compare" role="tab" aria-selected="false">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+          <span>4. เปรียบเทียบยอดขาย (YoY)</span>
+        </button>
+      </div>
+
+      <!-- แท็บที่ 1: สรุปยอดขายประจำเดือน -->
+      <div id="panel-monthly-sales">
+        <div class="report-filter-card">
+          <div class="filter-field">
+            <label for="ms-month">เลือกเดือนสรุปยอดขาย</label>
+            <select class="form-control" id="ms-month"></select>
+          </div>
+          <div class="filter-field">
+            <label for="ms-category">หมวดหมู่สินค้า</label>
+            <select class="form-control" id="ms-category"></select>
+          </div>
+          <div class="filter-actions">
+            <button type="button" class="btn btn-primary" id="btn-export-sales">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
 
-        <!-- รายงานที่ 1: รายงานยอดขายประจำเดือน (แบบตัวเลขและตาราง — ไม่มีกราฟ) -->
-        <div id="panel-monthly-sales">
-          <div class="kpi-grid" style="margin-bottom:20px" id="an-kpis"></div>
+        <div class="kpi-grid-4" id="ms-kpis"></div>
 
-          <div class="toolbar">
+        <section class="report-section-card">
+          <div class="card-header">
             <div>
-              <strong>ตารางสรุปยอดขาย ต้นทุน กำไรขั้นต้น และอัตราเติบโต YoY ประจำปี 2026</strong>
+              <h3 class="card-title">สรุปยอดขายประจำเดือนแยกตามหมวดหมู่สินค้า</h3>
+              <p class="card-subtitle" id="ms-source-note">คำนวณจากเอกสารขายที่ใช้งานอยู่และสถิติยอดขายรายเดือน</p>
             </div>
-            <button class="btn btn-primary btn-sm" id="btn-export-sales">Export Excel รายงานยอดขาย</button>
+            <span class="count-badge" id="ms-month-badge">ธ.ค. 2026</span>
           </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>เดือน</th><th class="num-col">ยอดขายปี 2025</th><th class="num-col">ยอดขายปี 2026</th><th class="num-col">ต้นทุนปี 2026</th><th class="num-col">กำไรขั้นต้น</th><th>เติบโต YoY</th></tr>
-              </thead>
-              <tbody id="an-table-body"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- รายงานที่ 2: รายงานสต็อกปัจจุบันและแจ้งเตือนสินค้าใกล้หมด -->
-        <div id="panel-low-stock" style="display:none">
-          <div class="toolbar">
-            <div class="toolbar-group">
-              <select class="form-control" id="stock-rep-filter">
-                <option value="all">แสดงสินค้าทั้งหมด</option>
-                <option value="low">เฉพาะสินค้าใกล้หมด (ต่ำกว่าเกณฑ์แจ้งเตือน)</option>
-              </select>
-            </div>
-            <button class="btn btn-primary btn-sm" id="btn-export-stock-rep">Export Excel รายงานสต็อกปัจจุบัน</button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr><th>รหัส SKU</th><th>ชื่อสินค้า</th><th>หมวดหมู่</th><th class="num-col">คงเหลือปัจจุบัน (แพ็ค)</th><th class="num-col">จุดแจ้งเตือนขั้นต่ำ</th><th class="num-col">มูลค่าคงเหลือ</th><th>สถานะแจ้งเตือน</th></tr>
-              </thead>
-              <tbody id="low-stock-body"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- รายงานที่ 3: รายงาน Stock Card Movement (1 สินค้า = 1 บรรทัด / 5 คอลัมน์เป๊ะ) -->
-        <div id="panel-stock-card" style="display:none">
-          <div class="alert-banner">
-            <div>
-              <strong>โครงสร้างรายงาน Stock Card Movement:</strong> แสดง 1 สินค้าต่อ 1 บรรทัด ครบทั้ง 5 คอลัมน์
-              <span style="font-size:12.5px;display:block;opacity:.85">สูตรคำนวณ: ยอดคงเหลือประจำเดือนนี้ = ยอดยกมาจากเดือนที่แล้ว + รับเข้าเดือนนี้ − ขายออกเดือนนี้</span>
-            </div>
-            <div class="toolbar-group">
-              <input type="month" class="form-control" id="sc-month-picker" style="width:170px">
-              <button class="btn btn-primary btn-sm" id="btn-export-sc">Export Excel Stock Card</button>
-            </div>
-          </div>
-
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>1. ชื่อสินค้า</th>
-                  <th class="num-col">2. ยอดสินค้าคงเหลือยกมาจากเดือนที่แล้ว</th>
-                  <th class="num-col">3. จำนวนสินค้าที่รับเข้าทั้งหมดของเดือนนี้</th>
-                  <th class="num-col">4. จำนวนสินค้าที่ขายออกทั้งหมดของเดือนนี้</th>
-                  <th class="num-col">5. ยอดสรุปสินค้าคงเหลือประจำเดือนนี้</th>
+                  <th>หมวดหมู่สินค้า</th>
+                  <th class="num-col">จำนวนแพ็คที่ขาย</th>
+                  <th class="num-col">มูลค่าก่อนภาษี (฿)</th>
+                  <th class="num-col">VAT 7% (฿)</th>
+                  <th class="num-col">ยอดขายสุทธิ (฿)</th>
+                  <th>สัดส่วนยอดขาย</th>
+                </tr>
+              </thead>
+              <tbody id="ms-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- แท็บที่ 2: สต็อกปัจจุบัน + ใกล้หมด -->
+      <div id="panel-low-stock" style="display:none">
+        <div class="report-filter-card">
+          <div class="filter-field">
+            <label for="stock-rep-filter">สถานะสต็อก</label>
+            <select class="form-control" id="stock-rep-filter">
+              <option value="all">แสดงสินค้าทั้งหมด</option>
+              <option value="low">เฉพาะสินค้าใกล้หมด</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="stock-cat-filter">หมวดหมู่สินค้า</label>
+            <select class="form-control" id="stock-cat-filter"></select>
+          </div>
+          <div class="filter-field filter-grow">
+            <label for="stock-search">ค้นหาสินค้า</label>
+            <input type="text" class="form-control" id="stock-search" placeholder="ค้นหาชื่อสินค้าหรือ SKU...">
+          </div>
+          <div class="filter-actions">
+            <button type="button" class="btn btn-primary" id="btn-export-stock-rep">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <section class="report-section-card mt-0">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">รายงานสต็อกปัจจุบันและแจ้งเตือนสินค้าใกล้หมด</h3>
+              <p class="card-subtitle">เปรียบเทียบยอดคงเหลือกับจุดแจ้งเตือนขั้นต่ำ (หน่วยแพ็ค)</p>
+            </div>
+            <span class="count-badge" id="low-stock-badge">0 รายการ</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ชื่อสินค้า</th>
+                  <th class="num-col">คงเหลือปัจจุบัน</th>
+                  <th class="num-col">จุดแจ้งเตือนขั้นต่ำ</th>
+                  <th class="num-col">มูลค่าคงเหลือ</th>
+                  <th>สถานะแจ้งเตือน</th>
+                </tr>
+              </thead>
+              <tbody id="low-stock-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- แท็บที่ 3: สรุปยอดสต็อกประจำเดือน (Stock Card 5 คอลัมน์) -->
+      <div id="panel-stock-card" style="display:none">
+        <div class="report-filter-card">
+          <div class="filter-field">
+            <label for="sc-month-picker">เลือกเดือนที่ต้องการสรุปยอด</label>
+            <input type="month" class="form-control" id="sc-month-picker">
+          </div>
+          <div class="filter-field">
+            <label for="sc-cat-filter">หมวดหมู่สินค้า</label>
+            <select class="form-control" id="sc-cat-filter"></select>
+          </div>
+          <div class="filter-field filter-grow">
+            <label for="sc-search">ค้นหาสินค้า</label>
+            <input type="text" class="form-control" id="sc-search" placeholder="ค้นหาชื่อสินค้าหรือ SKU...">
+          </div>
+          <div class="filter-actions">
+            <button type="button" class="btn btn-primary" id="btn-export-sc">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <section class="report-section-card mt-0">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">สรุปยอดสต็อกประจำเดือน (Stock Card 5 คอลัมน์)</h3>
+              <p class="card-subtitle">สูตรคำนวณ: ยอดคงเหลือประจำเดือน = ยอดยกมา + ยอดนำเข้า − ยอดสินค้าออก</p>
+            </div>
+            <span class="count-badge" id="sc-month-badge">2026-12</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ชื่อสินค้า</th>
+                  <th class="num-col">ยอดยกมา</th>
+                  <th class="num-col">ยอดนำเข้า</th>
+                  <th class="num-col">ยอดสินค้าออก</th>
+                  <th class="num-col">ยอดคงเหลือประจำเดือน</th>
                 </tr>
               </thead>
               <tbody id="stock-card-body"></tbody>
             </table>
           </div>
+        </section>
+      </div>
+
+      <!-- แท็บที่ 4: เปรียบเทียบยอดขาย (YoY / MoM) -->
+      <div id="panel-yoy-compare" style="display:none">
+        <div class="report-filter-card">
+          <div class="filter-field">
+            <label for="yoy-mode">รูปแบบการเปรียบเทียบ</label>
+            <select class="form-control" id="yoy-mode">
+              <option value="yoy">ปีต่อปี (2026 vs 2025)</option>
+              <option value="mom">เดือนต่อเดือน (ในปี 2026)</option>
+            </select>
+          </div>
+          <div class="filter-field" id="yoy-period-wrap">
+            <label for="yoy-month">ช่วงเวลา</label>
+            <select class="form-control" id="yoy-month"></select>
+          </div>
+          <div class="filter-field" id="mom-main-wrap" style="display:none">
+            <label for="mom-main-month">เดือนหลัก (2026)</label>
+            <select class="form-control" id="mom-main-month"></select>
+          </div>
+          <div class="filter-field" id="mom-compare-wrap" style="display:none">
+            <label for="mom-compare-month">เทียบกับเดือน (2026)</label>
+            <select class="form-control" id="mom-compare-month"></select>
+          </div>
+          <div class="filter-field">
+            <label for="yoy-category">หมวดหมู่สินค้า</label>
+            <select class="form-control" id="yoy-category"></select>
+          </div>
+          <div class="filter-actions">
+            <button type="button" class="btn btn-primary" id="btn-export-yoy">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
-      </section>
+
+        <div class="kpi-grid-4" id="yoy-kpis"></div>
+
+        <div class="yoy-charts-grid">
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="card-title" id="yoy-bar-title">กราฟเปรียบเทียบยอดขายปีนี้ (2026) vs ปีก่อนหน้า (2025)</h3>
+                <p class="card-subtitle" id="yoy-bar-subtitle">เปรียบเทียบยอดขายรายเดือนทั้ง 12 เดือน (บาท)</p>
+              </div>
+              <div class="chart-legend" id="yoy-bar-legend">
+                <span class="legend-item"><span class="legend-swatch" style="background:#2341A0"></span>ปี 2026</span>
+                <span class="legend-item"><span class="legend-swatch" style="background:#93B4E8"></span>ปี 2025</span>
+              </div>
+            </div>
+            <div class="svg-chart-wrap" id="yoy-bar-chart"></div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <div>
+                <h3 class="card-title">สัดส่วนยอดขายแยกตามหมวดหมู่</h3>
+                <p class="card-subtitle" id="yoy-donut-subtitle">ภาพรวมทั้งปี 2026</p>
+              </div>
+            </div>
+            <div class="donut-wrap" id="yoy-donut-chart"></div>
+            <div class="donut-legend" id="yoy-donut-legend"></div>
+          </div>
+        </div>
+
+        <section class="report-section-card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title" id="yoy-table-title">ตารางเปรียบเทียบยอดขายสินค้าชนิดเดียวกัน (ปีนี้ vs ปีก่อนหน้า)</h3>
+              <p class="card-subtitle" id="yoy-table-subtitle">แสดงจำนวนแพ็คและยอดขายเทียบกันระหว่างปี 2025 และปี 2026</p>
+            </div>
+            <span class="count-badge" id="yoy-count-badge">0 รายการ</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>รหัส SKU / ชื่อสินค้า</th>
+                  <th>หมวดหมู่</th>
+                  <th class="num-col" id="yoy-th-packs-base">แพ็ค (ปี 2025)</th>
+                  <th class="num-col" id="yoy-th-packs-main">แพ็ค (ปี 2026)</th>
+                  <th class="num-col" id="yoy-th-sales-base">ยอดขาย 2025 (฿)</th>
+                  <th class="num-col" id="yoy-th-sales-main">ยอดขาย 2026 (฿)</th>
+                  <th class="num-col" id="yoy-th-diff">ผลต่าง YoY (%)</th>
+                </tr>
+              </thead>
+              <tbody id="yoy-product-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </main>
   </div>
 
-  <script src="js/data.js"></script>
-  <script src="js/layout.js"></script>
+  <script src="js/data.js?v=4"></script>
+  <script src="js/layout.js?v=4"></script>
   <script>
-    if (initLayout('analytics', 'รายงานระบบ (3 รูปแบบ)', 'รายงานยอดขายประจำเดือน, รายงานสต็อกปัจจุบัน & แจ้งเตือนใกล้หมด, และ Stock Card Movement 5 คอลัมน์')) {
+    if (initLayout('analytics', 'รายงานและสรุปยอด (Reports)', 'สรุปยอดขายประจำเดือน สต็อกปัจจุบัน + ใกล้หมด สรุปยอดสต็อกรายเดือน และเปรียบเทียบยอดขาย YoY')) {
     const db = loadDB();
+    const canSalesTabs = hasPermission(db, 'analytics_sales');
+    const canExport = hasPermission(db, 'analytics_export');
+    const canProfit = hasPermission(db, 'analytics_profit');
+    const CHART_COLORS = ['#2341A0', '#5EC4F3', '#7B78F2', '#F392E1', '#169B59', '#D98A15', '#D6455D', '#0EA5E9'];
+    const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const THAI_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    const VALID_TABS = ['monthly-sales', 'low-stock', 'stock-card', 'yoy-compare'];
+    const ALLOWED_TABS = canSalesTabs ? VALID_TABS : ['low-stock', 'stock-card'];
 
-    function renderSalesReport() {
-      const s26 = db.monthlyStats.reduce((s, m) => s + m.sales2026, 0);
-      const s25 = db.monthlyStats.reduce((s, m) => s + m.sales2025, 0);
-      const cost26 = db.monthlyStats.reduce((s, m) => s + m.cost2026, 0);
-      const yoyPct = (((s26 - s25) / s25) * 100).toFixed(1);
+    if (!canSalesTabs) {
+      ['monthly-sales', 'yoy-compare'].forEach(t => {
+        const tabBtn = document.querySelector(`#report-tabs .report-tab-btn[data-tab="${t}"]`);
+        const panel = document.getElementById('panel-' + t);
+        if (tabBtn) tabBtn.style.display = 'none';
+        if (panel) panel.style.display = 'none';
+      });
+    }
+    if (!canExport) {
+      ['btn-export-sales', 'btn-export-stock-rep', 'btn-export-sc', 'btn-export-yoy'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.style.display = 'none';
+      });
+    }
 
-      document.getElementById('an-kpis').innerHTML = `
-        <div class="kpi-card"><div class="kpi-top"><span>ยอดขายรวมทั้งปี 2026</span></div><div class="kpi-value">${formatMoney(s26)}</div><div class="kpi-trend trend-up">↑ +${yoyPct}% เทียบปี 2025</div></div>
-        <div class="kpi-card"><div class="kpi-top"><span>กำไรขั้นต้นสะสม</span></div><div class="kpi-value">${formatMoney(s26 - cost26)}</div><div class="kpi-trend trend-neutral">อัตรากำไร ${(((s26-cost26)/s26)*100).toFixed(1)}%</div></div>
-        <div class="kpi-card"><div class="kpi-top"><span>ยอดขายเดือนปัจจุบัน (ธ.ค.)</span></div><div class="kpi-value">${formatMoney(318000)}</div><div class="kpi-trend trend-up">↑ +15.6% YoY</div></div>
+    function escHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtNum(n, dec) {
+      return Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
+    }
+
+    function fmtMoneyShort(val) {
+      const n = Number(val || 0);
+      if (n >= 1000000) return '฿' + (n / 1000000).toFixed(1) + 'M';
+      if (n >= 1000) return '฿' + Math.round(n / 1000) + 'k';
+      return '฿' + Math.round(n);
+    }
+
+    function monthKeyFromIdx(monthIdx) {
+      return '2026-' + String(monthIdx + 1).padStart(2, '0');
+    }
+
+    function getAllCategories() {
+      const seen = new Set();
+      const cats = [];
+      const add = (c) => {
+        const s = String(c || '').trim();
+        if (s && !seen.has(s)) {
+          seen.add(s);
+          cats.push(s);
+        }
+      };
+      (db.categories || []).forEach(add);
+      (db.products || []).forEach(p => add(p.category));
+      return cats;
+    }
+
+    function getValidDocsForMonth(monthKey) {
+      return (db.documents || []).filter(d =>
+        d && d.status !== 'void' && d.type !== 'QT' && !d.isConverted &&
+        typeof d.date === 'string' && d.date.startsWith(monthKey)
+      );
+    }
+
+    function getProductWeights() {
+      const products = db.products || [];
+      const rawWeights = products.map(p => {
+        const base = Math.max(1, Number(p.price || 1) * Math.max(10, Number(p.stock || 0) + Number(p.minStock || 20)));
+        return base;
+      });
+      const total = rawWeights.reduce((s, w) => s + w, 0) || 1;
+      return products.map((p, i) => ({ product: p, weight: rawWeights[i] / total }));
+    }
+
+    function getCategorySalesForMonth(monthIdx) {
+      const monthKey = monthKeyFromIdx(monthIdx);
+      const cats = getAllCategories();
+      const docs = getValidDocsForMonth(monthKey);
+      const map = {};
+      cats.forEach(c => { map[c] = { category: c, packs: 0, netSales: 0, beforeVat: 0, vat: 0 }; });
+
+      if (docs.length > 0) {
+        docs.forEach(doc => {
+          const items = Array.isArray(doc.items) ? doc.items : [];
+          const rawTotal = items.reduce((s, it) => s + (Number(it.qty || 0) * Number(it.price || 0)), 0) || 1;
+          const docGrand = Number(doc.grandTotal || 0);
+          items.forEach(it => {
+            const prod = (db.products || []).find(p => p.id === it.productId || p.sku === it.sku);
+            const cat = (prod && prod.category) ? prod.category : (cats[0] || 'อื่นๆ');
+            if (!map[cat]) map[cat] = { category: cat, packs: 0, netSales: 0, beforeVat: 0, vat: 0 };
+            const qty = Number(it.qty || 0);
+            const share = (qty * Number(it.price || 0)) / rawTotal;
+            const net = docGrand * share;
+            map[cat].packs += qty;
+            map[cat].netSales += net;
+          });
+        });
+        Object.values(map).forEach(row => {
+          row.netSales = +row.netSales.toFixed(2);
+          row.beforeVat = +(row.netSales / 1.07).toFixed(2);
+          row.vat = +(row.netSales - row.beforeVat).toFixed(2);
+        });
+        return { rows: Object.values(map), fromDocs: true, docCount: docs.length };
+      }
+
+      // กระจายตัวเลขจาก db.monthlyStats ตามสัดส่วนสินค้าใน db.products
+      const stat = (db.monthlyStats && db.monthlyStats[monthIdx]) || { sales2026: 0 };
+      const targetTotal = Number(stat.sales2026 || 0);
+      const weights = getProductWeights();
+      let assignedNet = 0;
+      weights.forEach((entry, idx) => {
+        const p = entry.product;
+        const cat = p.category || (cats[0] || 'อื่นๆ');
+        if (!map[cat]) map[cat] = { category: cat, packs: 0, netSales: 0, beforeVat: 0, vat: 0 };
+        const alloc = idx === weights.length - 1
+          ? +(targetTotal - assignedNet).toFixed(2)
+          : +(targetTotal * entry.weight).toFixed(2);
+        assignedNet += alloc;
+        const price = Math.max(1, Number(p.price || 1));
+        map[cat].packs += Math.max(0, Math.round(alloc / price));
+        map[cat].netSales = +(map[cat].netSales + alloc).toFixed(2);
+      });
+      Object.values(map).forEach(row => {
+        row.beforeVat = +(row.netSales / 1.07).toFixed(2);
+        row.vat = +(row.netSales - row.beforeVat).toFixed(2);
+      });
+      return { rows: Object.values(map), fromDocs: false, docCount: 0 };
+    }
+
+    function getMonthNetTotal(monthIdx) {
+      const docs = getValidDocsForMonth(monthKeyFromIdx(monthIdx));
+      if (docs.length > 0) {
+        return docs.reduce((s, d) => s + Number(d.grandTotal || 0), 0);
+      }
+      const stat = (db.monthlyStats && db.monthlyStats[monthIdx]);
+      return stat ? Number(stat.sales2026 || 0) : 0;
+    }
+
+    function initFilters() {
+      const cats = getAllCategories();
+      const catOptions = `<option value="">ทุกหมวดหมู่สินค้า</option>` + cats.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
+      document.getElementById('ms-category').innerHTML = catOptions;
+      document.getElementById('stock-cat-filter').innerHTML = catOptions;
+      document.getElementById('sc-cat-filter').innerHTML = catOptions;
+      document.getElementById('yoy-category').innerHTML = catOptions;
+
+      // เลือกเดือนล่าสุดที่มีข้อมูล (ค่าเริ่มต้น ธ.ค. 2026)
+      const msMonthSel = document.getElementById('ms-month');
+      msMonthSel.innerHTML = THAI_MONTHS_FULL.map((name, idx) => `<option value="${idx}">${name} 2026 (${THAI_MONTHS_SHORT[idx]})</option>`).join('');
+      let defaultMonthIdx = 11;
+      for (let i = 11; i >= 0; i--) {
+        if (getValidDocsForMonth(monthKeyFromIdx(i)).length > 0 || (db.monthlyStats[i] && db.monthlyStats[i].sales2026 > 0)) {
+          defaultMonthIdx = i;
+          break;
+        }
+      }
+      msMonthSel.value = String(defaultMonthIdx);
+
+      const yoyMonthSel = document.getElementById('yoy-month');
+      yoyMonthSel.innerHTML = `<option value="all">ทั้งปี (ม.ค.–ธ.ค.)</option>` +
+        THAI_MONTHS_FULL.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+      yoyMonthSel.value = 'all';
+
+      const momMainSel = document.getElementById('mom-main-month');
+      const momCompSel = document.getElementById('mom-compare-month');
+      const monthFullOpts = THAI_MONTHS_FULL.map((name, idx) => `<option value="${idx}">${name}</option>`).join('');
+      momMainSel.innerHTML = monthFullOpts;
+      momCompSel.innerHTML = monthFullOpts;
+      momMainSel.value = '11'; // ธันวาคม
+      momCompSel.value = '10'; // พฤศจิกายน
+
+      document.getElementById('yoy-mode').value = 'yoy';
+      syncCompareFilterVisibility();
+
+      const scPicker = document.getElementById('sc-month-picker');
+      if (!scPicker.value) scPicker.value = monthKeyFromIdx(defaultMonthIdx);
+    }
+
+    function syncCompareFilterVisibility() {
+      const mode = document.getElementById('yoy-mode').value;
+      const isMom = mode === 'mom';
+      document.getElementById('yoy-period-wrap').style.display = isMom ? 'none' : '';
+      document.getElementById('mom-main-wrap').style.display = isMom ? '' : 'none';
+      document.getElementById('mom-compare-wrap').style.display = isMom ? '' : 'none';
+    }
+
+    function buildYoYBadge(pct) {
+      if (!Number.isFinite(pct)) return `<span class="status-pill pill-info">0.0%</span>`;
+      const isUp = pct >= 0;
+      const cls = isUp ? 'pill-success' : 'pill-danger';
+      const arrow = isUp ? '▲ +' : '▼ ';
+      return `<span class="status-pill ${cls}">${arrow}${pct.toFixed(1)}%</span>`;
+    }
+
+    function getMonthlySalesViewData() {
+      const monthIdx = Number(document.getElementById('ms-month').value || 0);
+      const selectedCat = document.getElementById('ms-category').value;
+      const res = getCategorySalesForMonth(monthIdx);
+      const allRows = res.rows;
+      const filteredRows = selectedCat ? allRows.filter(r => r.category === selectedCat) : allRows;
+      const grandTotalAll = allRows.reduce((s, r) => s + r.netSales, 0);
+      const netSales = filteredRows.reduce((s, r) => s + r.netSales, 0);
+      const totalPacks = filteredRows.reduce((s, r) => s + r.packs, 0);
+      const beforeVat = +(netSales / 1.07).toFixed(2);
+      const vatAmount = +(netSales - beforeVat).toFixed(2);
+      const avgPerPack = totalPacks > 0 ? netSales / totalPacks : 0;
+
+      let prevNet = 0;
+      if (monthIdx > 0) {
+        const prevRes = getCategorySalesForMonth(monthIdx - 1);
+        const prevRows = selectedCat ? prevRes.rows.filter(r => r.category === selectedCat) : prevRes.rows;
+        prevNet = prevRows.reduce((s, r) => s + r.netSales, 0);
+      } else {
+        const stat0 = db.monthlyStats[0] || { sales2025: 0 };
+        const share = grandTotalAll > 0 ? netSales / grandTotalAll : 1;
+        prevNet = Number(stat0.sales2025 || 0) * share;
+      }
+      const momPct = prevNet > 0 ? ((netSales - prevNet) / prevNet) * 100 : 0;
+
+      return { monthIdx, selectedCat, fromDocs: res.fromDocs, docCount: res.docCount, rows: filteredRows, grandTotalAll, netSales, totalPacks, beforeVat, vatAmount, avgPerPack, momPct };
+    }
+
+    function renderMonthlySalesReport() {
+      const v = getMonthlySalesViewData();
+      document.getElementById('ms-month-badge').textContent = `${THAI_MONTHS_SHORT[v.monthIdx]} 2026`;
+      document.getElementById('ms-source-note').textContent = v.fromDocs
+        ? `คำนวณจากเอกสารขายจริงในระบบ (${v.docCount} เอกสารที่ใช้งานอยู่)`
+        : `เดือนนี้ยังไม่มีบิลขายจริงในเอกสาร — กระจายยอดจากสถิติรายเดือนตามสัดส่วนสินค้า`;
+
+      const momCls = v.momPct >= 0 ? 'trend-up' : 'trend-down';
+      const momSign = v.momPct >= 0 ? '▲ +' : '▼ ';
+      document.getElementById('ms-kpis').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-top"><span>ยอดขายสุทธิประจำเดือน</span></div>
+          <div class="kpi-value">${formatMoney(v.netSales)}</div>
+          <div class="kpi-trend ${momCls}">${momSign}${v.momPct.toFixed(1)}% เทียบเดือนก่อนหน้า</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>จำนวนแพ็คที่ขายได้</span></div>
+          <div class="kpi-value">${formatNumber(v.totalPacks)} แพ็ค</div>
+          <div class="kpi-trend trend-neutral">ราคาเฉลี่ย ${formatMoney(v.avgPerPack)} / แพ็ค</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>มูลค่าก่อนภาษี (Before VAT)</span></div>
+          <div class="kpi-value">${formatMoney(v.beforeVat)}</div>
+          <div class="kpi-trend trend-neutral">คำนวณจากยอดขาย ÷ 1.07</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>ภาษีขาย Output VAT 7%</span></div>
+          <div class="kpi-value">${formatMoney(v.vatAmount)}</div>
+          <div class="kpi-trend trend-neutral">ส่วนต่างจากมูลค่าก่อนภาษี</div>
+        </div>
       `;
 
-      document.getElementById('an-table-body').innerHTML = db.monthlyStats.map(m => {
-        const growth = (((m.sales2026 - m.sales2025) / m.sales2025) * 100).toFixed(1);
-        return `
-          <tr>
-            <td><strong>${m.month}</strong></td>
-            <td class="num-col">${formatMoney(m.sales2025)}</td>
-            <td class="num-col"><strong>${formatMoney(m.sales2026)}</strong></td>
-            <td class="num-col">${formatMoney(m.cost2026)}</td>
-            <td class="num-col">${formatMoney(m.sales2026 - m.cost2026)}</td>
-            <td><span class="status-pill ${Number(growth)>=0?'pill-success':'pill-danger'}">${Number(growth)>=0?'+':''}${growth}%</span></td>
-          </tr>
-        `;
-      }).join('');
+      const denom = v.selectedCat ? (v.netSales || 1) : (v.grandTotalAll || 1);
+      const tbody = document.getElementById('ms-table-body');
+      tbody.innerHTML = v.rows.length === 0
+        ? `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px">ไม่พบข้อมูลยอดขายในเงื่อนไขที่เลือก</td></tr>`
+        : v.rows.map((r, idx) => {
+            const sharePct = v.netSales > 0 ? (r.netSales / denom) * 100 : 0;
+            const color = CHART_COLORS[idx % CHART_COLORS.length];
+            return `
+              <tr>
+                <td>
+                  <div style="display:flex;align-items:center;gap:9px">
+                    <span class="dot" style="background:${color}"></span>
+                    <strong>${escHtml(r.category)}</strong>
+                  </div>
+                </td>
+                <td class="num-col">${formatNumber(r.packs)} แพ็ค</td>
+                <td class="num-col">${formatMoney(r.beforeVat)}</td>
+                <td class="num-col">${formatMoney(r.vat)}</td>
+                <td class="num-col"><strong>${formatMoney(r.netSales)}</strong></td>
+                <td>
+                  <div class="share-cell">
+                    <div class="share-bar-track"><div class="share-bar-fill" style="width:${Math.min(100, Math.max(0, sharePct)).toFixed(1)}%;background:${color}"></div></div>
+                    <span class="share-pct">${sharePct.toFixed(1)}%</span>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+    }
+
+    function getFilteredLowStockRows() {
+      const statusF = document.getElementById('stock-rep-filter').value;
+      const catF = document.getElementById('stock-cat-filter').value;
+      const q = document.getElementById('stock-search').value.trim().toLowerCase();
+      return (db.products || []).filter(p => {
+        if (statusF === 'low' && p.stock > p.minStock) return false;
+        if (catF && p.category !== catF) return false;
+        if (q && !(String(p.name || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
     }
 
     function renderLowStockReport() {
-      const filter = document.getElementById('stock-rep-filter').value;
-      const rows = db.products.filter(p => filter === 'all' || p.stock <= p.minStock);
-      document.getElementById('low-stock-body').innerHTML = rows.map(p => {
-        const isLow = p.stock <= p.minStock;
-        return `
-          <tr>
-            <td><strong>${p.sku}</strong></td>
-            <td>${p.name}</td>
-            <td>${p.category}</td>
-            <td class="num-col"><strong>${formatNumber(p.stock)}</strong> แพ็ค</td>
-            <td class="num-col">${formatNumber(p.minStock)} แพ็ค</td>
-            <td class="num-col">${formatMoney(p.stock * p.price)}</td>
-            <td><span class="status-pill ${isLow ? 'pill-danger' : 'pill-success'}">${isLow ? `⚠ ใกล้หมด (ต่ำกว่าเกณฑ์ ${p.minStock - p.stock} แพ็ค)` : '✓ ปกติ'}</span></td>
-          </tr>
-        `;
-      }).join('');
+      const rows = getFilteredLowStockRows();
+      document.getElementById('low-stock-badge').textContent = `${rows.length} รายการ`;
+      document.getElementById('low-stock-body').innerHTML = rows.length === 0
+        ? `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">ไม่พบสินค้าตามเงื่อนไขที่ค้นหา</td></tr>`
+        : rows.map(p => {
+            const st = getStockStatusInfo(p.stock, p.minStock);
+            const stockHtml = st.isDangerNum
+              ? `<strong style="color:var(--danger-text)">${formatNumber(p.stock)} แพ็ค</strong>`
+              : `<strong>${formatNumber(p.stock)}</strong> แพ็ค`;
+            return `
+              <tr>
+                <td>
+                  <div class="prod-cell-title">${escHtml(p.name)}</div>
+                  <div class="prod-cell-sub">${escHtml(p.sku)} • ${escHtml(p.category)}</div>
+                </td>
+                <td class="num-col">${stockHtml}</td>
+                <td class="num-col">${formatNumber(p.minStock)} แพ็ค</td>
+                <td class="num-col">${formatMoney(p.stock > 0 ? p.stock * p.price : 0)}</td>
+                <td><span class="status-pill ${st.pillClass}">${st.label}</span></td>
+              </tr>
+            `;
+          }).join('');
+    }
+
+    function getFilteredStockCardRows() {
+      const picker = document.getElementById('sc-month-picker');
+      const month = picker.value || '2026-12';
+      const catF = document.getElementById('sc-cat-filter').value;
+      const q = document.getElementById('sc-search').value.trim().toLowerCase();
+      const rawRows = getStockCardMovementReport(db, month);
+      return rawRows.map(r => {
+        const prod = (db.products || []).find(p => p.sku === r.sku);
+        return { ...r, category: prod ? prod.category : '-' };
+      }).filter(r => {
+        if (catF && r.category !== catF) return false;
+        if (q && !(String(r.name || '').toLowerCase().includes(q) || String(r.sku || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
     }
 
     function renderStockCardReport() {
       const picker = document.getElementById('sc-month-picker');
       if (!picker.value) picker.value = '2026-12';
-      const rows = getStockCardMovementReport(db, picker.value);
+      document.getElementById('sc-month-badge').textContent = picker.value;
+      const rows = getFilteredStockCardRows();
+      document.getElementById('stock-card-body').innerHTML = rows.length === 0
+        ? `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">ไม่พบรายการสินค้าตามเงื่อนไขที่เลือก</td></tr>`
+        : rows.map(r => `
+          <tr>
+            <td>
+              <div class="prod-cell-title">${escHtml(r.name)}</div>
+              <div class="prod-cell-sub">${escHtml(r.sku)} • ${escHtml(r.category)}</div>
+            </td>
+            <td class="num-col">${formatNumber(r.openingStock)} แพ็ค</td>
+            <td class="num-col" style="color:var(--success-text);font-weight:600">+${formatNumber(r.totalIn)} แพ็ค</td>
+            <td class="num-col" style="color:var(--danger-text);font-weight:600">-${formatNumber(r.totalOut)} แพ็ค</td>
+            <td class="num-col"><strong style="color:${r.closingStock <= 0 ? 'var(--danger-text)' : 'var(--primary)'};font-size:14.5px">${formatNumber(r.closingStock)} แพ็ค</strong></td>
+          </tr>
+        `).join('');
+    }
 
-      document.getElementById('stock-card-body').innerHTML = rows.map(r => `
-        <tr>
-          <td><strong>${r.name}</strong> <span style="font-size:12px;color:var(--text-muted)">(${r.sku})</span></td>
-          <td class="num-col">${formatNumber(r.openingStock)} แพ็ค</td>
-          <td class="num-col" style="color:var(--success-text);font-weight:600">+${formatNumber(r.totalIn)} แพ็ค</td>
-          <td class="num-col" style="color:var(--danger-text);font-weight:600">-${formatNumber(r.totalOut)} แพ็ค</td>
-          <td class="num-col"><strong style="color:var(--primary);font-size:14.5px">${formatNumber(r.closingStock)} แพ็ค</strong></td>
-        </tr>
-      `).join('');
+    // แท็บ 4: เปรียบเทียบยอดขาย (YoY และ MoM)
+    function getCompareData() {
+      const mode = document.getElementById('yoy-mode').value === 'mom' ? 'mom' : 'yoy';
+      const selectedCat = document.getElementById('yoy-category').value;
+      const monthVal = document.getElementById('yoy-month').value;
+      const mainIdx = Math.max(0, Math.min(11, Number(document.getElementById('mom-main-month').value || 11)));
+      const compIdx = Math.max(0, Math.min(11, Number(document.getElementById('mom-compare-month').value || 10)));
+      const stats = db.monthlyStats || [];
+
+      let totalMain = 0;
+      let totalBase = 0;
+      let totalCostMain = 0;
+      let mainLabel = 'ปี 2026';
+      let baseLabel = 'ปี 2025';
+      let mainShort = 'ปี 2026';
+      let baseShort = 'ปี 2025';
+      let subtitle = 'ภาพรวมทั้งปี 2026';
+      let diffHeader = 'ผลต่าง YoY (%)';
+      let tableTitle = 'ตารางเปรียบเทียบยอดขายสินค้าชนิดเดียวกัน (ปีนี้ vs ปีก่อนหน้า)';
+      let tableSubtitle = 'แสดงจำนวนแพ็คและยอดขายเทียบกันระหว่างปี 2025 และปี 2026';
+
+      if (mode === 'mom') {
+        const mMain = stats[mainIdx] || { sales2026: 0, cost2026: 0 };
+        const mBase = stats[compIdx] || { sales2026: 0 };
+        totalMain = Number(mMain.sales2026 || 0);
+        totalBase = Number(mBase.sales2026 || 0);
+        totalCostMain = Number(mMain.cost2026 || 0);
+        mainShort = THAI_MONTHS_SHORT[mainIdx];
+        baseShort = THAI_MONTHS_SHORT[compIdx];
+        mainLabel = `${mainShort} 2026`;
+        baseLabel = `${baseShort} 2026`;
+        subtitle = `เดือน${THAI_MONTHS_FULL[mainIdx]} 2026 เทียบ${THAI_MONTHS_FULL[compIdx]} 2026`;
+        diffHeader = 'ผลต่าง (%)';
+        tableTitle = `ตารางเปรียบเทียบยอดขายสินค้าชนิดเดียวกัน (${mainLabel} vs ${baseLabel})`;
+        tableSubtitle = `แสดงจำนวนแพ็คและยอดขายเทียบกันระหว่างเดือน${THAI_MONTHS_FULL[compIdx]}และ${THAI_MONTHS_FULL[mainIdx]} ปี 2026`;
+      } else {
+        if (monthVal === 'all') {
+          stats.forEach(m => {
+            totalMain += Number(m.sales2026 || 0);
+            totalBase += Number(m.sales2025 || 0);
+            totalCostMain += Number(m.cost2026 || 0);
+          });
+          subtitle = 'ภาพรวมทั้งปี 2026 (ม.ค.–ธ.ค.)';
+        } else {
+          const idx = Math.max(0, Math.min(11, Number(monthVal)));
+          const m = stats[idx] || { sales2026: 0, sales2025: 0, cost2026: 0 };
+          totalMain = Number(m.sales2026 || 0);
+          totalBase = Number(m.sales2025 || 0);
+          totalCostMain = Number(m.cost2026 || 0);
+          subtitle = `เดือน${THAI_MONTHS_FULL[idx]} (ปี 2026 vs ปี 2025)`;
+        }
+      }
+
+      const weights = getProductWeights();
+      const sameMonth = mode === 'mom' && mainIdx === compIdx;
+      const productRowsAll = weights.map((entry, idx) => {
+        const p = entry.product;
+        const price = Math.max(1, Number(p.price || 1));
+        const variance = sameMonth ? 1 : (0.88 + (((p.id || idx + 1) * 7) % 25) / 100);
+        const salesMain = +(totalMain * entry.weight).toFixed(2);
+        const salesBaseRaw = totalBase * entry.weight * variance;
+        const costMain = +(totalCostMain * entry.weight).toFixed(2);
+        return { p, salesMain, salesBaseRaw, costMain, price };
+      });
+
+      const sumRawBase = productRowsAll.reduce((s, r) => s + r.salesBaseRaw, 0) || 1;
+      const scaleBase = totalBase > 0 ? totalBase / sumRawBase : 0;
+      const allProductRows = productRowsAll.map(r => {
+        const salesBase = sameMonth ? r.salesMain : +(r.salesBaseRaw * scaleBase).toFixed(2);
+        const packsMain = Math.max(0, Math.round(r.salesMain / r.price));
+        const packsBase = Math.max(0, Math.round(salesBase / r.price));
+        const diffPct = salesBase > 0 ? ((r.salesMain - salesBase) / salesBase) * 100 : (r.salesMain > 0 ? 100 : 0);
+        return {
+          id: r.p.id,
+          sku: r.p.sku,
+          name: r.p.name,
+          category: r.p.category,
+          packsBase,
+          packsMain,
+          salesBase,
+          salesMain: r.salesMain,
+          costMain: r.costMain,
+          diffPct
+        };
+      });
+
+      const filteredRows = selectedCat ? allProductRows.filter(r => r.category === selectedCat) : allProductRows;
+      const sMain = filteredRows.reduce((s, r) => s + r.salesMain, 0);
+      const sBase = filteredRows.reduce((s, r) => s + r.salesBase, 0);
+      const pMain = filteredRows.reduce((s, r) => s + r.packsMain, 0);
+      const pBase = filteredRows.reduce((s, r) => s + r.packsBase, 0);
+      const cMain = filteredRows.reduce((s, r) => s + r.costMain, 0);
+      const grossProfit = sMain - cMain;
+      const marginPct = sMain > 0 ? (grossProfit / sMain) * 100 : 0;
+      const salesDiffPct = sBase > 0 ? ((sMain - sBase) / sBase) * 100 : (sMain > 0 ? 100 : 0);
+      const packsDiffPct = pBase > 0 ? ((pMain - pBase) / pBase) * 100 : (pMain > 0 ? 100 : 0);
+      const beforeVat = +(sMain / 1.07).toFixed(2);
+      const vatAmount = +(sMain - beforeVat).toFixed(2);
+
+      const cats = getAllCategories();
+      const catShareMap = {};
+      cats.forEach(c => { catShareMap[c] = 0; });
+      allProductRows.forEach(r => {
+        catShareMap[r.category] = (catShareMap[r.category] || 0) + r.salesMain;
+      });
+      const catShares = Object.keys(catShareMap).map((name, idx) => ({
+        name,
+        val: catShareMap[name],
+        color: CHART_COLORS[idx % CHART_COLORS.length]
+      }));
+
+      return {
+        mode, monthVal, mainIdx, compIdx, selectedCat,
+        mainLabel, baseLabel, mainShort, baseShort, subtitle, diffHeader, tableTitle, tableSubtitle,
+        allProductRows, filteredRows,
+        sMain, sBase, pMain, pBase, cMain, grossProfit, marginPct, salesDiffPct, packsDiffPct, beforeVat, vatAmount,
+        catShares
+      };
+    }
+
+    function renderCompareBarChart(c) {
+      const stats = db.monthlyStats || [];
+      const maxValRaw = c.mode === 'mom'
+        ? Math.max(100000, ...stats.map(m => Number(m.sales2026 || 0)))
+        : Math.max(100000, ...stats.map(m => Math.max(Number(m.sales2026 || 0), Number(m.sales2025 || 0))));
+      const step = maxValRaw <= 200000 ? 50000 : 100000;
+      const maxAxis = Math.ceil(maxValRaw / step) * step;
+
+      const W = 680;
+      const H = 260;
+      const padL = 56;
+      const padR = 16;
+      const padT = 16;
+      const padB = 34;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      let gridSvg = '';
+      const ticks = 4;
+      for (let i = 0; i <= ticks; i++) {
+        const val = (maxAxis / ticks) * i;
+        const y = padT + plotH - (val / maxAxis) * plotH;
+        gridSvg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#EDF0F7" stroke-width="1"/>`;
+        gridSvg += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#7C879E">${fmtMoneyShort(val)}</text>`;
+      }
+
+      const groupW = plotW / 12;
+      let barsSvg = '';
+
+      if (c.mode === 'mom') {
+        document.getElementById('yoy-bar-title').textContent = `กราฟยอดขายรายเดือนปี 2026 (${c.mainLabel} vs ${c.baseLabel})`;
+        document.getElementById('yoy-bar-subtitle').textContent = 'เน้นสีเข้มที่ 2 เดือนที่เลือกเปรียบเทียบ';
+        document.getElementById('yoy-bar-legend').innerHTML = `
+          <span class="legend-item"><span class="legend-swatch" style="background:#2341A0"></span>เดือนหลัก (${escHtml(c.mainShort)})</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#5EC4F3"></span>เทียบกับ (${escHtml(c.baseShort)})</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#D8E2F3"></span>เดือนอื่น</span>
+        `;
+
+        const barW = Math.max(16, Math.min(32, groupW * 0.56));
+        stats.forEach((m, i) => {
+          const s26 = Number(m.sales2026 || 0);
+          const h26 = (s26 / maxAxis) * plotH;
+          const cx = padL + groupW * i + groupW / 2;
+          const x = cx - barW / 2;
+          const y = padT + plotH - h26;
+          const isMain = i === c.mainIdx;
+          const isComp = i === c.compIdx;
+          const fill = isMain ? '#2341A0' : (isComp ? '#5EC4F3' : '#D8E2F3');
+          const txtFill = (isMain || isComp) ? '#182238' : '#9AA4B8';
+          const txtWeight = (isMain || isComp) ? '700' : '400';
+
+          barsSvg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h26.toFixed(1)}" rx="5" fill="${fill}"><title>${m.month} 2026: ${formatMoney(s26)}</title></rect>`;
+          barsSvg += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11.5" fill="${txtFill}" font-weight="${txtWeight}">${escHtml(m.month)}</text>`;
+        });
+      } else {
+        document.getElementById('yoy-bar-title').textContent = 'กราฟเปรียบเทียบยอดขายปีนี้ (2026) vs ปีก่อนหน้า (2025)';
+        document.getElementById('yoy-bar-subtitle').textContent = 'เปรียบเทียบยอดขายรายเดือนทั้ง 12 เดือน (บาท)';
+        document.getElementById('yoy-bar-legend').innerHTML = `
+          <span class="legend-item"><span class="legend-swatch" style="background:#2341A0"></span>ปี 2026</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:#93B4E8"></span>ปี 2025</span>
+        `;
+
+        const barW = Math.max(8, Math.min(18, groupW * 0.34));
+        stats.forEach((m, i) => {
+          const s25 = Number(m.sales2025 || 0);
+          const s26 = Number(m.sales2026 || 0);
+          const h25 = (s25 / maxAxis) * plotH;
+          const h26 = (s26 / maxAxis) * plotH;
+          const cx = padL + groupW * i + groupW / 2;
+          const x25 = cx - barW - 2;
+          const x26 = cx + 2;
+          const y25 = padT + plotH - h25;
+          const y26 = padT + plotH - h26;
+          const active = c.monthVal === 'all' || Number(c.monthVal) === i;
+          const opacity = active ? '1' : '0.28';
+
+          barsSvg += `<g opacity="${opacity}">`;
+          barsSvg += `<rect x="${x25.toFixed(1)}" y="${y25.toFixed(1)}" width="${barW.toFixed(1)}" height="${h25.toFixed(1)}" rx="4" fill="#93B4E8"><title>${m.month} 2025: ${formatMoney(s25)}</title></rect>`;
+          barsSvg += `<rect x="${x26.toFixed(1)}" y="${y26.toFixed(1)}" width="${barW.toFixed(1)}" height="${h26.toFixed(1)}" rx="4" fill="#2341A0"><title>${m.month} 2026: ${formatMoney(s26)}</title></rect>`;
+          barsSvg += `</g>`;
+          barsSvg += `<text x="${cx.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11.5" fill="${active ? '#182238' : '#9AA4B8'}" font-weight="${active ? '600' : '400'}">${escHtml(m.month)}</text>`;
+        });
+      }
+
+      document.getElementById('yoy-bar-chart').innerHTML = `
+        <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(document.getElementById('yoy-bar-title').textContent)}">
+          ${gridSvg}
+          ${barsSvg}
+        </svg>
+      `;
+    }
+
+    function renderYoYDonutChart(catShares, totalMain) {
+      const sum = catShares.reduce((s, c) => s + c.val, 0);
+      const r = 70;
+      const cx = 100;
+      const cy = 100;
+      const circ = 2 * Math.PI * r;
+
+      let circlesSvg = '';
+      if (sum <= 0) {
+        circlesSvg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#EDF1F8" stroke-width="28"/>`;
+      } else {
+        let offset = 0;
+        catShares.forEach(item => {
+          if (item.val <= 0) return;
+          const frac = item.val / sum;
+          const dash = frac * circ;
+          circlesSvg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${item.color}" stroke-width="28" stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})"><title>${escHtml(item.name)}: ${formatMoney(item.val)} (${(frac * 100).toFixed(1)}%)</title></circle>`;
+          offset += dash;
+        });
+      }
+
+      document.getElementById('yoy-donut-chart').innerHTML = `
+        <svg viewBox="0 0 200 200" role="img" aria-label="สัดส่วนยอดขายแยกตามหมวดหมู่">
+          ${circlesSvg}
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="11" fill="#7C879E">ยอดขายรวม</text>
+          <text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="14.5" font-weight="700" fill="#182238">${fmtMoneyShort(totalMain)}</text>
+        </svg>
+      `;
+
+      document.getElementById('yoy-donut-legend').innerHTML = catShares.map(item => {
+        const pct = sum > 0 ? (item.val / sum) * 100 : 0;
+        return `
+          <div class="donut-legend-row">
+            <span class="donut-legend-left"><span class="dot" style="background:${item.color}"></span>${escHtml(item.name)}</span>
+            <span class="donut-legend-right">${pct.toFixed(1)}%</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderYoYReport() {
+      const c = getCompareData();
+      document.getElementById('yoy-donut-subtitle').textContent = c.subtitle;
+      const salesTitle = c.mode === 'mom' ? `ยอดขาย${c.mainLabel}` : 'ยอดขายปีนี้ (2026)';
+      const baseText = c.mode === 'mom' ? `เทียบ ${c.baseLabel}:` : 'ปีก่อน:';
+
+      const yoyKpisEl = document.getElementById('yoy-kpis');
+      yoyKpisEl.className = canProfit ? 'kpi-grid-4' : 'kpi-grid';
+      const profitCardHtml = canProfit ? `
+        <div class="kpi-card">
+          <div class="kpi-top"><span>กำไรขั้นต้นโดยประมาณ</span></div>
+          <div class="kpi-value">${formatMoney(c.grossProfit)}</div>
+          <div class="kpi-trend trend-neutral">อัตรากำไรขั้นต้นเฉลี่ย ${c.marginPct.toFixed(1)}%</div>
+        </div>` : '';
+      yoyKpisEl.innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-top"><span>${escHtml(salesTitle)}</span></div>
+          <div class="kpi-value">${formatMoney(c.sMain)}</div>
+          <div class="kpi-sub-row">
+            <span>${escHtml(baseText)} ${formatMoney(c.sBase)}</span>
+            ${buildYoYBadge(c.salesDiffPct)}
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-top"><span>จำนวนแพ็คที่ขายได้ (${escHtml(c.mainShort)} vs ${escHtml(c.baseShort)})</span></div>
+          <div class="kpi-value">${formatNumber(c.pMain)} แพ็ค</div>
+          <div class="kpi-sub-row">
+            <span>${escHtml(baseText)} ${formatNumber(c.pBase)} แพ็ค</span>
+            ${buildYoYBadge(c.packsDiffPct)}
+          </div>
+        </div>
+        ${profitCardHtml}
+        <div class="kpi-card">
+          <div class="kpi-top"><span>ประมาณการภาษีขาย (Output VAT 7%)</span></div>
+          <div class="kpi-value">${formatMoney(c.vatAmount)}</div>
+          <div class="kpi-trend trend-neutral">มูลค่าก่อนภาษี: ${formatMoney(c.beforeVat)}</div>
+        </div>
+      `;
+
+      renderCompareBarChart(c);
+      renderYoYDonutChart(c.catShares, c.catShares.reduce((s, item) => s + item.val, 0));
+
+      document.getElementById('yoy-table-title').textContent = c.tableTitle;
+      document.getElementById('yoy-table-subtitle').textContent = c.tableSubtitle;
+      document.getElementById('yoy-th-packs-base').textContent = `แพ็ค (${c.baseShort})`;
+      document.getElementById('yoy-th-packs-main').textContent = `แพ็ค (${c.mainShort})`;
+      document.getElementById('yoy-th-sales-base').textContent = c.mode === 'mom' ? `ยอดขาย ${c.baseShort} (฿)` : 'ยอดขาย 2025 (฿)';
+      document.getElementById('yoy-th-sales-main').textContent = c.mode === 'mom' ? `ยอดขาย ${c.mainShort} (฿)` : 'ยอดขาย 2026 (฿)';
+      document.getElementById('yoy-th-diff').textContent = c.diffHeader;
+
+      document.getElementById('yoy-count-badge').textContent = `${c.filteredRows.length} รายการ`;
+      document.getElementById('yoy-product-body').innerHTML = c.filteredRows.length === 0
+        ? `<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px">ไม่พบข้อมูลสินค้าในเงื่อนไขที่เลือก</td></tr>`
+        : c.filteredRows.map(r => `
+          <tr>
+            <td>
+              <div class="prod-cell-title">${escHtml(r.name)}</div>
+              <div class="prod-cell-sub">${escHtml(r.sku)}</div>
+            </td>
+            <td><span class="status-pill pill-info">${escHtml(r.category)}</span></td>
+            <td class="num-col">${formatNumber(r.packsBase)} แพ็ค</td>
+            <td class="num-col"><strong>${formatNumber(r.packsMain)}</strong> แพ็ค</td>
+            <td class="num-col">${formatMoney(r.salesBase)}</td>
+            <td class="num-col"><strong>${formatMoney(r.salesMain)}</strong></td>
+            <td class="num-col">${buildYoYBadge(r.diffPct)}</td>
+          </tr>
+        `).join('');
     }
 
     function switchReportTab(tabName) {
-      document.querySelectorAll('#report-tabs .tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabName));
-      ['monthly-sales', 'low-stock', 'stock-card'].forEach(t => {
-        document.getElementById('panel-' + t).style.display = t === tabName ? 'block' : 'none';
+      const target = ALLOWED_TABS.includes(tabName) ? tabName : ALLOWED_TABS[0];
+      document.querySelectorAll('#report-tabs .report-tab-btn').forEach(b => {
+        const isActive = b.getAttribute('data-tab') === target;
+        b.classList.toggle('active', isActive);
+        b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+      VALID_TABS.forEach(t => {
+        document.getElementById('panel-' + t).style.display = (ALLOWED_TABS.includes(t) && t === target) ? 'block' : 'none';
       });
     }
 
-    document.querySelectorAll('#report-tabs .tab-btn').forEach(btn => {
+    document.querySelectorAll('#report-tabs .report-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => switchReportTab(btn.getAttribute('data-tab')));
     });
 
-    document.getElementById('stock-rep-filter').addEventListener('change', renderLowStockReport);
-    document.getElementById('sc-month-picker').addEventListener('change', renderStockCardReport);
+    // ตัวกรองแท็บที่ 1
+    document.getElementById('ms-month').addEventListener('change', renderMonthlySalesReport);
+    document.getElementById('ms-category').addEventListener('change', renderMonthlySalesReport);
 
+    // ตัวกรองแท็บที่ 2
+    document.getElementById('stock-rep-filter').addEventListener('change', renderLowStockReport);
+    document.getElementById('stock-cat-filter').addEventListener('change', renderLowStockReport);
+    document.getElementById('stock-search').addEventListener('input', renderLowStockReport);
+
+    // ตัวกรองแท็บที่ 3
+    document.getElementById('sc-month-picker').addEventListener('change', renderStockCardReport);
+    document.getElementById('sc-cat-filter').addEventListener('change', renderStockCardReport);
+    document.getElementById('sc-search').addEventListener('input', renderStockCardReport);
+
+    // ตัวกรองแท็บที่ 4
+    document.getElementById('yoy-mode').addEventListener('change', () => {
+      syncCompareFilterVisibility();
+      renderYoYReport();
+    });
+    document.getElementById('yoy-month').addEventListener('change', renderYoYReport);
+    document.getElementById('mom-main-month').addEventListener('change', renderYoYReport);
+    document.getElementById('mom-compare-month').addEventListener('change', renderYoYReport);
+    document.getElementById('yoy-category').addEventListener('change', renderYoYReport);
+
+    // ปุ่ม Export CSV ทั้ง 4 แท็บ
     document.getElementById('btn-export-sales').addEventListener('click', () => {
-      exportToCSV('report-monthly-sales.csv', ['เดือน', 'ยอดขาย_2025', 'ยอดขาย_2026', 'ต้นทุน_2026', 'กำไรขั้นต้น'],
-        db.monthlyStats.map(m => [m.month, m.sales2025, m.sales2026, m.cost2026, m.sales2026 - m.cost2026]));
-      showToast('ส่งออกรายงานยอดขายประจำเดือนเรียบร้อย');
+      if (!canExport) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์ส่งออกไฟล์ CSV'); return; }
+      const v = getMonthlySalesViewData();
+      const denom = v.selectedCat ? (v.netSales || 1) : (v.grandTotalAll || 1);
+      exportToCSV(`report-monthly-sales-${monthKeyFromIdx(v.monthIdx)}.csv`,
+        ['หมวดหมู่สินค้า', 'จำนวนแพ็คที่ขาย', 'มูลค่าก่อนภาษี(บาท)', 'VAT_7%(บาท)', 'ยอดขายสุทธิ(บาท)', 'สัดส่วนยอดขาย(%)'],
+        v.rows.map(r => [r.category, r.packs, r.beforeVat.toFixed(2), r.vat.toFixed(2), r.netSales.toFixed(2), ((v.netSales > 0 ? (r.netSales / denom) * 100 : 0)).toFixed(1)]));
+      showToast('ส่งออกไฟล์ CSV สรุปยอดขายประจำเดือนเรียบร้อย');
     });
 
     document.getElementById('btn-export-stock-rep').addEventListener('click', () => {
-      exportToCSV('report-current-stock-alert.csv', ['SKU', 'ชื่อสินค้า', 'หมวดหมู่', 'คงเหลือ(แพ็ค)', 'ขั้นต่ำ(แพ็ค)', 'สถานะ'],
-        db.products.map(p => [p.sku, p.name, p.category, p.stock, p.minStock, p.stock <= p.minStock ? 'ใกล้หมด' : 'ปกติ']));
-      showToast('ส่งออกรายงานสต็อกปัจจุบันและแจ้งเตือนใกล้หมดเรียบร้อย');
+      if (!canExport) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์ส่งออกไฟล์ CSV'); return; }
+      const rows = getFilteredLowStockRows();
+      exportToCSV('report-current-stock-alert.csv',
+        ['SKU', 'ชื่อสินค้า', 'หมวดหมู่', 'คงเหลือ(แพ็ค)', 'ขั้นต่ำ(แพ็ค)', 'มูลค่าคงเหลือ(บาท)', 'สถานะ'],
+        rows.map(p => [p.sku, p.name, p.category, p.stock, p.minStock, (p.stock > 0 ? p.stock * p.price : 0).toFixed(2), getStockStatusInfo(p.stock, p.minStock).label]));
+      showToast('ส่งออกไฟล์ CSV สต็อกปัจจุบันเรียบร้อย');
     });
 
     document.getElementById('btn-export-sc').addEventListener('click', () => {
-      const m = document.getElementById('sc-month-picker').value;
-      const rows = getStockCardMovementReport(db, m);
+      if (!canExport) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์ส่งออกไฟล์ CSV'); return; }
+      const m = document.getElementById('sc-month-picker').value || '2026-12';
+      const rows = getFilteredStockCardRows();
       exportToCSV(`report-stock-card-${m}.csv`,
-        ['ชื่อสินค้า', 'ยอดสินค้าคงเหลือยกมาจากเดือนที่แล้ว', 'จำนวนสินค้าที่รับเข้าทั้งหมดของเดือนนี้', 'จำนวนสินค้าที่ขายออกทั้งหมดของเดือนนี้', 'ยอดสรุปสินค้าคงเหลือประจำเดือนนี้'],
+        ['ชื่อสินค้า', 'ยอดยกมา', 'ยอดนำเข้า', 'ยอดสินค้าออก', 'ยอดคงเหลือประจำเดือน'],
         rows.map(r => [r.name, r.openingStock, r.totalIn, r.totalOut, r.closingStock]));
-      showToast('ส่งออกรายงาน Stock Card Movement 5 คอลัมน์เรียบร้อย');
+      showToast('ส่งออกไฟล์ CSV สรุปยอดสต็อกประจำเดือนเรียบร้อย');
     });
 
-    renderSalesReport();
+    document.getElementById('btn-export-yoy').addEventListener('click', () => {
+      if (!canExport) { showToast('บทบาทปัจจุบันไม่มีสิทธิ์ส่งออกไฟล์ CSV'); return; }
+      const c = getCompareData();
+      const filename = c.mode === 'mom'
+        ? `report-mom-comparison-2026-${String(c.mainIdx + 1).padStart(2, '0')}-vs-${String(c.compIdx + 1).padStart(2, '0')}.csv`
+        : 'report-yoy-comparison-2026-vs-2025.csv';
+      const headers = c.mode === 'mom'
+        ? ['SKU', 'ชื่อสินค้า', 'หมวดหมู่', `แพ็ค (${c.baseShort})`, `แพ็ค (${c.mainShort})`, `ยอดขาย ${c.baseShort} (฿)`, `ยอดขาย ${c.mainShort} (฿)`, 'ผลต่าง (%)']
+        : ['SKU', 'ชื่อสินค้า', 'หมวดหมู่', 'แพ็ค (ปี 2025)', 'แพ็ค (ปี 2026)', 'ยอดขาย 2025 (฿)', 'ยอดขาย 2026 (฿)', 'ผลต่าง YoY (%)'];
+      exportToCSV(filename, headers,
+        c.filteredRows.map(r => [r.sku, r.name, r.category, r.packsBase, r.packsMain, r.salesBase.toFixed(2), r.salesMain.toFixed(2), r.diffPct.toFixed(1)]));
+      showToast(c.mode === 'mom'
+        ? `ส่งออกไฟล์ CSV เปรียบเทียบยอดขาย (${c.mainShort} vs ${c.baseShort}) เรียบร้อย`
+        : 'ส่งออกไฟล์ CSV เปรียบเทียบยอดขาย (YoY) เรียบร้อย');
+    });
+
+    initFilters();
+    if (canSalesTabs) renderMonthlySalesReport();
     renderLowStockReport();
     renderStockCardReport();
+    if (canSalesTabs) renderYoYReport();
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get('tab')) switchReportTab(params.get('tab'));
+    switchReportTab(params.get('tab') || ALLOWED_TABS[0]);
     }
   </script>
 </body>
